@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>映画『2回死んだ男』オフィシャルサイト</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background-color: #000; color: #fff; font-family: 'Hiragino Mincho ProN', 'Yu Mincho', serif; overflow-x: hidden; transition: background-color 0.3s; }
+    .bg-poster { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background-image: url('S__55042052.jpg'); background-size: contain; background-position: center; background-repeat: no-repeat; z-index: 1; will-change: filter, transform; transition: filter 0.1s ease-out; }
+    .bg-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.4); z-index: 2; pointer-events: none; transition: background 0.1s ease-out; }
+    
+    /* ゲーミング発光モード用のスタイルとアニメーション */
+    @keyframes gamingHue {
+      0%   { filter: hue-rotate(0deg) saturate(300%) brightness(1.2); }
+      100% { filter: hue-rotate(360deg) saturate(300%) brightness(1.2); }
+    }
+    @keyframes gamingBorder {
+      0%   { border-color: #ff0000; box-shadow: 0 0 15px rgba(255, 0, 0, 0.6); }
+      20%  { border-color: #ffff00; box-shadow: 0 0 15px rgba(255, 255, 0, 0.6); }
+      40%  { border-color: #00ff00; box-shadow: 0 0 15px rgba(0, 255, 0, 0.6); }
+      60%  { border-color: #00ffff; box-shadow: 0 0 15px rgba(0, 255, 255, 0.6); }
+      80%  { border-color: #ff00ff; box-shadow: 0 0 15px rgba(255, 255, 255, 0.6); }
+      100% { border-color: #ff0000; box-shadow: 0 0 15px rgba(255, 0, 0, 0.6); }
+    }
+    body.gaming-mode .content-wrapper {
+      animation: gamingHue 0.8s linear infinite;
+    }
+    body.gaming-mode .bg-poster {
+      animation: gamingHue 0.8s linear infinite;
+    }
+    body.gaming-mode .story-card,
+    body.gaming-mode .cast-content-box,
+    body.gaming-mode .seat-card,
+    body.gaming-mode .info-card,
+    body.gaming-mode .secret-box,
+    body.gaming-mode .schedule-item,
+    body.gaming-mode .seat-box,
+    body.gaming-mode .hero-catchphrase,
+    body.gaming-mode .site-header {
+      animation: gamingBorder 1.2s linear infinite;
+    }
+
+    /* セピアモード用のスタイル (300000ms) */
+    body.sepia-mode .content-wrapper,
+    body.sepia-mode .bg-poster,
+    body.sepia-mode .site-header {
+      filter: sepia(100%) contrast(110%) brightness(90%);
+      transition: filter 0.5s ease;
+    }
+
+    .site-header { position: fixed; top: 0; left: 0; width: 100%; z-index: 100; background: rgba(0, 0, 0, 0.85); backdrop-filter: blur(8px); border-bottom: 1px solid rgba(255, 255, 255, 0.1); display: flex; justify-content: space-between; align-items: center; padding: 12px 15px; }
+    .nav-title { font-size: 0.9rem; letter-spacing: 1px; color: #fff; cursor: pointer; white-space: nowrap; }
+    .nav-links { display: flex; gap: 10px; }
+    .nav-links button { background: none; border: none; color: #ccc; font-size: 0.75rem; letter-spacing: 0.5px; cursor: pointer; font-family: inherit; transition: color 0.3s; outline: none; white-space: nowrap; }
+    .nav-links button:hover { color: #fff; }
+
+    .content-wrapper { position: relative; z-index: 3; width: 100%; }
+    .hero-section { height: 100vh; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding-bottom: 50px; text-align: center; }
+    .hero-catchphrase { font-size: 1.2rem; letter-spacing: 3px; background: rgba(0, 0, 0, 0.7); padding: 10px 20px; border: 1px solid rgba(255, 255, 255, 0.2); margin-bottom: 20px; backdrop-filter: blur(5px); }
+    .scroll-hint { font-size: 0.8rem; letter-spacing: 3px; color: rgba(255, 255, 255, 0.8); animation: pulse 2s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 0.3; transform: translateY(0); } 50% { opacity: 1; transform: translateY(6px); } }
+    .section-container { max-width: 950px; margin: 0 auto; padding: 120px 20px 60px 20px; }
+    .section-title { font-size: 1.8rem; letter-spacing: 3px; text-align: center; margin-bottom: 40px; border-bottom: 1px solid rgba(255, 255, 255, 0.3); padding-bottom: 15px; }
+    
+    .story-card { background: rgba(0, 0, 0, 0.7); border: 1px solid rgba(255, 255, 255, 0.2); padding: 40px; backdrop-filter: blur(10px); line-height: 2.2; text-align: center; font-size: 0.95rem; color: #ddd; }
+    
+    .cast-content-box { display: flex; gap: 30px; background: rgba(0, 0, 0, 0.7); border: 1px solid rgba(255, 255, 255, 0.2); padding: 30px; backdrop-filter: blur(10px); align-items: center; }
+    .cast-tabs { display: flex; flex-direction: column; gap: 10px; width: 160px; flex-shrink: 0; }
+    .tab-btn { background: rgba(0, 0, 0, 0.6); border: 1px solid rgba(255, 255, 255, 0.4); color: #ccc; padding: 12px 10px; font-size: 0.9rem; cursor: pointer; transition: all 0.3s ease; font-family: inherit; text-align: center; width: 100%; }
+    .tab-btn:hover, .tab-btn.active { background: #fff; color: #000; border-color: #fff; font-weight: bold; }
+    
+    .cast-display { display: flex; align-items: center; justify-content: center; gap: 40px; flex-grow: 1; border-left: 1px solid rgba(255, 255, 255, 0.15); padding-left: 30px; }
+    .silhouette-box { width: 150px; height: 190px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .silhouette-box svg { width: 100%; height: 100%; fill: #ffffff; filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.2)); }
+    .cast-info { text-align: left; }
+    .role-name { font-size: 2rem; letter-spacing: 2px; }
+    .role-desc { margin-top: 10px; font-size: 0.9rem; color: #ccc; line-height: 1.6; max-width: 300px; }
+    
+    /* SEAT MAP SECTION & DIGITAL CLOCK */
+    .seat-card { background: rgba(0, 0, 0, 0.8); border: 1px solid rgba(255, 255, 255, 0.2); padding: 40px 15px 50px 15px; backdrop-filter: blur(10px); text-align: center; overflow: hidden; }
+    
+    .live-clock { font-family: 'Courier New', Courier, monospace; font-size: 1.3rem; letter-spacing: 3px; color: #fff; margin-bottom: 25px; background: rgba(255, 255, 255, 0.05); display: inline-block; padding: 6px 16px; border: 1px solid rgba(255, 255, 255, 0.15); }
+
+    .screen-banner { background: #222; border: 1px dashed #777; border-radius: 0 0 50% 50% / 0 0 15px 15px; padding: 8px; margin-bottom: 35px; letter-spacing: 3px; font-size: 0.85rem; color: #aaa; max-width: 700px; margin-left: auto; margin-right: auto; }
+    
+    .seat-container { display: flex; flex-direction: column; gap: 20px; align-items: center; }
+    .seat-row { display: flex; justify-content: center; gap: 5px; max-width: 780px; width: 100%; }
+    
+    .seat-box { flex: 1; max-width: 50px; aspect-ratio: 1; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.4); color: #fff; font-size: 0.65rem; display: flex; align-items: center; justify-content: center; user-select: none; transition: transform 0.2s ease; }
+
+    .seat-box:nth-child(1), .seat-box:nth-child(13) { transform: translateY(-18px); }
+    .seat-box:nth-child(2), .seat-box:nth-child(12) { transform: translateY(-13px); }
+    .seat-box:nth-child(3), .seat-box:nth-child(11) { transform: translateY(-9px); }
+    .seat-box:nth-child(4), .seat-box:nth-child(10) { transform: translateY(-5px); }
+    .seat-box:nth-child(5), .seat-box:nth-child(9)  { transform: translateY(-2px); }
+    .seat-box:nth-child(6), .seat-box:nth-child(8)  { transform: translateY(-1px); }
+    .seat-box:nth-child(7)                         { transform: translateY(0px); }
+
+    /* INFORMATION & SCHEDULE */
+    .info-card { background: rgba(0, 0, 0, 0.7); border: 1px solid rgba(255, 255, 255, 0.2); padding: 40px 25px; text-align: center; backdrop-filter: blur(10px); line-height: 1.8; }
+    .info-event { font-size: 1.3rem; letter-spacing: 2px; color: #ccc; margin-bottom: 10px; }
+    .info-date { font-size: 1.8rem; margin-bottom: 10px; letter-spacing: 2px; }
+    .info-place { font-size: 1.4rem; color: #ddd; letter-spacing: 2px; margin-bottom: 35px; }
+
+    .schedule-wrapper { border-top: 1px solid rgba(255, 255, 255, 0.2); padding-top: 30px; max-width: 650px; margin: 0 auto; }
+    .schedule-heading { font-size: 1.1rem; letter-spacing: 3px; color: #fff; margin-bottom: 8px; }
+    .schedule-note { font-size: 0.8rem; color: #aaa; margin-bottom: 20px; letter-spacing: 1px; }
+    .schedule-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .schedule-item { background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.25); padding: 12px 15px; display: flex; justify-content: space-between; align-items: center; }
+    .schedule-round { font-size: 0.85rem; color: #bbb; letter-spacing: 1px; }
+    .schedule-time { font-size: 1rem; color: #fff; letter-spacing: 1px; font-weight: bold; }
+
+    /* SECRET PASSWORD BOX */
+    .secret-section { max-width: 420px; margin: 20px auto 0 auto; padding: 0 20px; text-align: center; }
+    .secret-box { background: rgba(0, 0, 0, 0.6); border: 1px solid rgba(255, 255, 255, 0.15); padding: 20px; backdrop-filter: blur(8px); }
+    .secret-label { font-size: 0.75rem; letter-spacing: 3px; color: #888; margin-bottom: 12px; display: block; }
+    .secret-input-group { display: flex; justify-content: center; gap: 8px; }
+    .secret-input { background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.3); color: #fff; padding: 8px 12px; font-size: 0.9rem; letter-spacing: 2px; font-family: inherit; width: 170px; text-align: center; outline: none; transition: border-color 0.3s; }
+    .secret-input:focus { border-color: #fff; }
+    .secret-btn { background: rgba(255, 255, 255, 0.15); border: 1px solid rgba(255, 255, 255, 0.4); color: #fff; padding: 8px 16px; font-size: 0.8rem; letter-spacing: 1px; cursor: pointer; font-family: inherit; transition: all 0.3s; }
+    .secret-btn:hover { background: #fff; color: #000; font-weight: bold; }
+    .secret-msg { font-size: 0.8rem; margin-top: 10px; min-height: 1.2em; color: #aaa; letter-spacing: 1px; }
+    
+    footer { text-align: center; padding: 40px 20px 50px 20px; font-size: 0.8rem; color: #666; }
+
+    @media (max-width: 768px) {
+      .cast-content-box { flex-direction: column; }
+      .cast-tabs { flex-direction: row; width: 100%; overflow-x: auto; }
+      .cast-display { border-left: none; border-top: 1px solid rgba(255, 255, 255, 0.15); padding-left: 0; padding-top: 20px; flex-direction: column; gap: 20px; text-align: center; }
+      .cast-info { text-align: center; }
+      .seat-box { font-size: 0.5rem; }
+      .seat-row { gap: 2px; }
+      .seat-box:nth-child(1), .seat-box:nth-child(13) { transform: translateY(-10px); }
+      .seat-box:nth-child(2), .seat-box:nth-child(12) { transform: translateY(-7px); }
+      .seat-box:nth-child(3), .seat-box:nth-child(11) { transform: translateY(-5px); }
+      .seat-box:nth-child(4), .seat-box:nth-child(10) { transform: translateY(-3px); }
+      .seat-box:nth-child(5), .seat-box:nth-child(9)  { transform: translateY(-1px); }
+      .schedule-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="bg-poster" id="bgPoster"></div>
+  <div class="bg-overlay" id="bgOverlay"></div>
+
+  <header class="site-header">
+    <div class="nav-title" onclick="acceleratedScroll(0)">2回死んだ男</div>
+    <nav class="nav-links">
+      <button onclick="scrollToTarget('story')">ストーリー</button>
+      <button onclick="scrollToTarget('cast')">キャラ</button>
+      <button onclick="scrollToTarget('seats')">座席</button>
+      <button onclick="scrollToTarget('info')">案内</button>
+    </nav>
+  </header>
+
+  <div class="content-wrapper">
+    <section class="hero-section" id="top">
+      <div class="hero-catchphrase">21組が手がけるミステリー映画</div>
+      <div class="scroll-hint">SCROLL DOWN ▼</div>
+    </section>
+
+    <!-- STORY -->
+    <section id="story" class="section-container">
+      <h2 class="section-title">STORY</h2>
+      <div class="story-card">
+        校舎裏で起きた不可解な事件。<br>
+        映画の模倣か、それとも現実の惨劇か。<br><br>
+        21組の映画製作班が直面した遺体を発端に、<br>
+        ミス研のメンバーが真実の謎へと迫る。<br><br>
+        錯綜する証言、隠されたアリバイ、<br>
+        そして明かされる驚愕の結末とは――。
+      </div>
+    </section>
+
+    <!-- CHARACTER -->
+    <section id="cast" class="section-container">
+      <h2 class="section-title">CHARACTER</h2>
+      <div class="cast-content-box">
+        <div class="cast-tabs">
+          <button class="tab-btn active" onclick="showCast('holmes', event)">ホームズ</button>
+          <button class="tab-btn" onclick="showCast('watson', event)">ワトソン</button>
+          <button class="tab-btn" onclick="showCast('victim', event)">被害者</button>
+          <button class="tab-btn" onclick="showCast('suspect', event)">容疑者</button>
+        </div>
+        <div class="cast-display">
+          <div class="silhouette-box">
+            <svg id="castIcon" viewBox="0 0 200 200">
+              <path d="M100,20 C125,20 150,30 158,55 C165,58 175,65 170,72 C160,75 145,70 140,70 C130,85 132,105 125,115 C118,125 110,128 100,128 C90,128 85,122 80,118 C70,122 62,112 60,100 C58,90 62,80 65,70 C55,70 40,75 30,72 C25,65 35,58 42,55 C50,30 75,20 100,20 Z M45,145 C65,135 135,135 155,145 C175,155 185,190 185,200 L15,200 C15,190 25,155 45,145 Z" />
+            </svg>
+          </div>
+          <div class="cast-info">
+            <div class="role-name" id="roleName">ホームズ</div>
+            <div class="role-desc" id="roleDesc">31組の生徒。自称シャーロック・ホームズを語る変人。実は頭が回る。</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+<!-- CHARACTERセクションの下に動画を追加 -->
+    <section class="section-container" style="text-align: center;">
+      <h2 class="section-title">MOVIE</h2>
+      <div style="background: rgba(0, 0, 0, 0.7); border: 1px solid rgba(255, 255, 255, 0.2); padding: 20px; backdrop-filter: blur(10px);">
+        <video controls width="100%" style="max-width: 700px; display: block; margin: 0 auto; border-radius: 4px;">
+          <source src="movie.mp4" type="video/mp4">
+          お使いのブラウザは動画タグに対応していません。
+        </video>
+      </div>
+    </section>
+
+    <!-- SEAT MAP -->
+    <section id="seats" class="section-container">
+      <h2 class="section-title">SEAT MAP</h2>
+      <div class="seat-card">
+        <div class="screen-banner">▼ SCREEN (スクリーン前) ▼</div>
+        <div class="seat-container">
+          <div class="seat-row">
+            <div class="seat-box">A-1</div>
+            <div class="seat-box">A-2</div>
+            <div class="seat-box">A-3</div>
+            <div class="seat-box">A-4</div>
+            <div class="seat-box">A-5</div>
+            <div class="seat-box">A-6</div>
+            <div class="seat-box">A-7</div>
+            <div class="seat-box">A-8</div>
+            <div class="seat-box">A-9</div>
+            <div class="seat-box">A-10</div>
+            <div class="seat-box">A-11</div>
+            <div class="seat-box">A-12</div>
+            <div class="seat-box">A-13</div>
+          </div>
+          <div class="seat-row">
+            <div class="seat-box">B-1</div>
+            <div class="seat-box">B-2</div>
+            <div class="seat-box">B-3</div>
+            <div class="seat-box">B-4</div>
+            <div class="seat-box">B-5</div>
+            <div class="seat-box">B-6</div>
+            <div class="seat-box">B-7</div>
+            <div class="seat-box">B-8</div>
+            <div class="seat-box">B-9</div>
+            <div class="seat-box">B-10</div>
+            <div class="seat-box">B-11</div>
+            <div class="seat-box">B-12</div>
+            <div class="seat-box">B-13</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- INFORMATION & SCHEDULE -->
+    <section id="info" class="section-container">
+      <h2 class="section-title">INFORMATION</h2>
+      <div class="info-card">
+        <!-- リアルタイムデジタル時計 -->
+        <div class="live-clock" id="liveClock">現在時刻は 00:00:00</div>
+        <div class="info-event">一工祭</div>
+        <div class="info-date">11月13日（金）</div>
+        <div class="info-place">2階 2-1組教室</div>
+
+        <div class="schedule-wrapper">
+          <div class="schedule-heading">SCREENING SCHEDULE</div>
+          <div class="schedule-note">全7回上映（各回 約25分 休憩約10分）</div>
+          <div class="schedule-grid">
+            <div class="schedule-item">
+              <span class="schedule-round">第1回</span>
+              <span class="schedule-time">09:40 〜 10:15</span>
+            </div>
+            <div class="schedule-item">
+              <span class="schedule-round">第2回</span>
+              <span class="schedule-time">10:15 〜 10:50</span>
+            </div>
+            <div class="schedule-item">
+              <span class="schedule-round">第3回</span>
+              <span class="schedule-time">10:50 〜 11:25</span>
+            </div>
+            <div class="schedule-item">
+              <span class="schedule-round">第4回</span>
+              <span class="schedule-time">11:25 〜 12:00</span>
+            </div>
+            <div class="schedule-item">
+              <span class="schedule-round">第5回</span>
+              <span class="schedule-time">12:00 〜 12:35</span>
+            </div>
+            <div class="schedule-item">
+              <span class="schedule-round">第6回</span>
+              <span class="schedule-time">12:35 〜 13:10</span>
+            </div>
+            <div class="schedule-item">
+              <span class="schedule-round">第7回</span>
+              <span class="schedule-time">13:10 〜 13:45</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECRET PASSWORD INPUT -->
+    <div class="secret-section">
+      <div class="secret-box">
+        <label for="secretInput" class="secret-label">SECRET CODE</label>
+        <div class="secret-input-group">
+          <input type="password" id="secretInput" class="secret-input" placeholder="••••" onkeydown="if(event.key==='Enter') checkSecretCode()">
+          <button type="button" class="secret-btn" onclick="checkSecretCode()">ENTER</button>
+        </div>
+        <div id="secretMsg" class="secret-msg"></div>
+      </div>
+    </div>
+
+    <footer>
+      <span>&copy; 2026 一工祭 21組 映画製作班</span>
+    </footer>
+  </div>
+
+  <script>
+    // リアルタイム時計の更新処理
+    function updateClock() {
+      const now = new Date();
+      const hours = String(now.getHours()).padStart(2, '0');
+      const minutes = String(now.getMinutes()).padStart(2, '0');
+      const seconds = String(now.getSeconds()).padStart(2, '0');
+      const clockElement = document.getElementById('liveClock');
+      if (clockElement) {
+        clockElement.innerText = `現在時刻は ${hours}:${minutes}:${seconds}`;
+      }
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    function updateBgEffect() {
+      const scrollY = window.scrollY;
+      const windowHeight = window.innerHeight;
+      const progress = Math.min(scrollY / (windowHeight * 0.7), 1);
+      if (!document.body.classList.contains('gaming-mode')) {
+        document.getElementById('bgPoster').style.filter = `blur(${progress * 15}px)`;
+      }
+      document.getElementById('bgOverlay').style.background = `rgba(0, 0, 0, ${0.4 + (progress * 0.4)})`;
+    }
+
+    window.addEventListener('scroll', updateBgEffect);
+
+    function acceleratedScroll(targetY, duration = 800) {
+      const startY = window.scrollY;
+      const distance = targetY - startY;
+      let startTime = null;
+      function animation(currentTime) {
+        if (!startTime) startTime = currentTime;
+        const timeElapsed = currentTime - startTime;
+        const progress = Math.min(timeElapsed / duration, 1);
+        window.scrollTo(0, startY + (distance * (progress * progress * progress)));
+        updateBgEffect();
+        if (timeElapsed < duration) requestAnimationFrame(animation);
+      }
+      requestAnimationFrame(animation);
+    }
+
+    function scrollToTarget(id) {
+      const element = document.getElementById(id);
+      if (element) {
+        acceleratedScroll(element.getBoundingClientRect().top + window.scrollY - 60, 650);
+      }
+    }
+
+    const castData = {
+      holmes: { 
+        role: "ホームズ", 
+        desc: "31組の生徒。自称シャーロック・ホームズを語る変人。実は頭が回る。",
+        path: "M100,20 C125,20 150,30 158,55 C165,58 175,65 170,72 C160,75 145,70 140,70 C130,85 132,105 125,115 C118,125 110,128 100,128 C90,128 85,122 80,118 C70,122 62,112 60,100 C58,90 62,80 65,70 C55,70 40,75 30,72 C25,65 35,58 42,55 C50,30 75,20 100,20 Z M45,145 C65,135 135,135 155,145 C175,155 185,190 185,200 L15,200 C15,190 25,155 45,145 Z" 
+      },
+      watson: { 
+        role: "ワトソン", 
+        desc: "35組の生徒。ミステリー研究会とホラー同好会を掛け持ちしている。",
+        path: "M100,30 C120,30 135,45 135,68 C135,88 120,105 100,105 C80,105 65,88 65,68 C65,45 80,30 100,30 Z M40,145 C60,130 140,130 160,145 C175,155 185,190 185,200 L15,200 C15,190 25,155 40,145 Z" 
+      },
+      victim: { 
+        role: "被害者", 
+        desc: "31組の生徒。不良。いじめっ子である。",
+        path: "M100,28 C122,28 136,42 136,66 C136,86 122,102 100,102 C78,102 64,86 64,66 C64,42 78,28 100,28 Z M42,142 C62,128 138,128 158,142 C172,152 182,188 182,200 L18,200 C18,188 28,152 42,142 Z" 
+      },
+      suspect: { 
+        role: "容疑者", 
+        desc: "31組の生徒。実はロシアから送られてきたスパイ...かもしれない。",
+        path: "M100,20 C130,20 145,45 140,75 C135,100 120,110 100,110 C80,110 65,100 60,75 C55,45 70,20 100,20 Z M35,150 C55,130 145,130 165,150 C180,165 185,195 185,200 L15,200 C15,195 20,165 35,150 Z" 
+      }
+    };
+
+    function showCast(key, evt) {
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+      evt.target.classList.add('active');
+      const data = castData[key];
+      document.getElementById('roleName').innerText = data.role;
+      document.getElementById('roleDesc').innerText = data.desc;
+      document.querySelector('#castIcon path').setAttribute('d', data.path);
+    }
+
+    let gamingTimer = null;
+    let sepiaTimer = null;
+    let currentAudio = null;
+    let isAudioPlaying = false;
+
+    // パスワード認証・コマンド処理
+    function checkSecretCode() {
+      const input = document.getElementById('secretInput');
+      const msg = document.getElementById('secretMsg');
+      const val = input.value.trim().toLowerCase();
+
+      if (!val) {
+        msg.innerText = "";
+        return;
+      }
+
+      // [stop] または stop の場合：すべての音声、および rainbow / movie 状態を強制停止・解除
+      if (val === "stop" || val === "[stop]") {
+        msg.style.color = "#fff";
+        msg.innerText = "ALL STOPPED — すべて停止しました";
+        input.value = "";
+
+        // 音声の停止
+        if (currentAudio) {
+          currentAudio.pause();
+          currentAudio.currentTime = 0;
+          currentAudio = null;
+        }
+        isAudioPlaying = false;
+
+        // ゲーミングモードおよびセピアモードのタイマーをクリアして即時解除
+        clearTimeout(gamingTimer);
+        clearTimeout(sepiaTimer);
+        document.body.classList.remove('gaming-mode');
+        document.body.classList.remove('sepia-mode');
+        updateBgEffect();
+
+        return;
+      }
+
+      // 隠しコマンド。[86997056] または 86997056
+      if (val === "86997056" || val === "[86997056]") {
+        input.value = "";
+        msg.style.color = "#0f0";
+        msg.innerText = "I love UT]O BF.";
+        
+        setTimeout(() => {
+          msg.innerText = "";
+        }, 4000);
+        return;
+      }
+
+      // yakuza
+      if (val === "yakuza" || val === "[yakuza]") {
+        input.value = "";
+        msg.style.color = "#0f0";
+        msg.innerText = "5152724403410485";
+        
+        setTimeout(() => {
+          msg.innerText = "";
+        }, 30000);
+        return;
+      }
+
+      // [movie] または movie の場合：セピア色になる (300000ms = 5分間)
+      if (val === "movie" || val === "[movie]") {
+        msg.style.color = "#fff";
+        msg.innerText = "SEPIA MOVIE MODE — セピア調";
+        input.value = "";
+
+        document.body.classList.add('sepia-mode');
+        clearTimeout(sepiaTimer);
+        sepiaTimer = setTimeout(() => {
+          document.body.classList.remove('sepia-mode');
+          msg.innerText = "";
+        }, 300000); // 300000msに変更
+        return;
+      }
+
+      // 2134 の処理
+      if (val === "2134") {
+        if (isAudioPlaying) {
+          msg.style.color = "#d66";
+          msg.innerText = "ALREADY PLAYING — すでに音声が再生中です";
+          input.value = "";
+          return;
+        }
+
+        msg.style.color = "#fff";
+        msg.innerText = "ACCESS GRANTED — 認証成功";
+        input.value = "";
+
+        isAudioPlaying = true;
+        const audioUrls = ["1-1.mp3", "1-2.mp3", "1-3.mp3", "1-4.mp3", "1-5.mp3"];
+        playSequentialAudios(audioUrls, 0);
+
+      } else if (val === "rainbow") {
+        msg.style.color = "#fff";
+        msg.innerText = "GAMING MODE ACTIVATED — ゲーミングモード";
+        input.value = "";
+
+        if (!isAudioPlaying) {
+          isAudioPlaying = true;
+          currentAudio = new Audio("rainbow.mp3");
+          currentAudio.onended = () => { isAudioPlaying = false; };
+          currentAudio.play().catch(e => {
+            console.error("音声の自動再生がブロックされました:", e);
+            isAudioPlaying = false;
+          });
+        }
+
+        document.body.classList.add('gaming-mode');
+        clearTimeout(gamingTimer);
+        gamingTimer = setTimeout(() => {
+          document.body.classList.remove('gaming-mode');
+          updateBgEffect();
+          msg.innerText = "";
+        }, 300000); // 300000msに変更
+
+      } else if (val === "music") {
+        if (isAudioPlaying) {
+          msg.style.color = "#d66";
+          msg.innerText = "ALREADY PLAYING — すでに音楽が再生中です";
+          input.value = "";
+          return;
+        }
+
+        msg.style.color = "#fff";
+        msg.innerText = "PLAYING NOCTURNE — ノクターン再生中";
+        input.value = "";
+
+        isAudioPlaying = true;
+        currentAudio = new Audio("nokutan.mp3");
+        currentAudio.onended = () => {
+          isAudioPlaying = false;
+        };
+        currentAudio.play().catch(e => {
+          console.error("音声の自動再生がブロックされました:", e);
+          isAudioPlaying = false;
+        });
+
+      } else {
+        msg.style.color = "#d66";
+        msg.innerText = "ACCESS DENIED — パスワードが違います";
+        input.value = "";
+      }
+    }
+
+    function playSequentialAudios(urls, index) {
+      if (index >= urls.length) {
+        isAudioPlaying = false;
+        return;
+      }
+      currentAudio = new Audio(urls[index]);
+      currentAudio.onended = () => {
+        playSequentialAudios(urls, index + 1);
+      };
+      currentAudio.onerror = () => {
+        console.warn(`音声ファイル "${urls[index]}" の読み込みに失敗しました。ファイル名や場所をご確認ください。`);
+        playSequentialAudios(urls, index + 1);
+      };
+      currentAudio.play().catch(e => {
+        console.error("音声の自動再生がブロックされました:", e);
+        isAudioPlaying = false;
+      });
+    }
+  </script>
+</body>
+</html>
