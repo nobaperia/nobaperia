@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>空間のゆがみシミュレーター</title>
+  <title>空間のゆがみシミュレーター（速度調整・ワームホール対応）</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -15,7 +15,7 @@
       overflow: hidden;
     }
     aside {
-      width: 290px;
+      width: 300px;
       padding: 16px;
       background: #111827;
       border-right: 1px solid #1f2937;
@@ -26,7 +26,7 @@
     }
     h1 { font-size: 1.1rem; }
     .guide {
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       line-height: 1.5;
       color: #94a3b8;
       background: #0b101b;
@@ -45,15 +45,24 @@
       border-radius: 6px;
       background: #1e293b;
       color: #f8fafc;
-      font-size: 0.84rem;
+      font-size: 0.82rem;
       cursor: pointer;
     }
     button:hover { background: #334155; }
-    .checkbox-row {
+    .mode-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: #0f172a;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #1e293b;
+    }
+    .radio-row {
       display: flex;
       align-items: center;
       gap: 8px;
-      font-size: 0.86rem;
+      font-size: 0.84rem;
       cursor: pointer;
     }
     main { flex: 1; position: relative; }
@@ -64,10 +73,31 @@
   <aside>
     <h1>空間のゆがみ操作</h1>
     <div class="guide">
-      ・左クリック：オブジェクト配置<br>
-      ・ドラッグ：オブジェクト移動<br>
-      ・右クリック：オブジェクト削除<br>
-      ・粒子発射モードONでドラッグ：粒子を発射
+      ・左クリック：選択中の対象を配置<br>
+      ・ドラッグ：天体 / ワームホール移動<br>
+      ・右クリック：対象を削除<br>
+      ・粒子発射モード：ドラッグで発射
+    </div>
+
+    <div class="mode-group">
+      <span style="font-size: 0.8rem; color: #94a3b8;">左クリックの操作モード</span>
+      <label class="radio-row">
+        <input type="radio" name="toolMode" value="mass" checked />
+        <span>天体（質量）を配置・移動</span>
+      </label>
+      <label class="radio-row">
+        <input type="radio" name="toolMode" value="wormhole" />
+        <span style="color: #c084fc;">ワームホール（ペア）を配置・移動</span>
+      </label>
+      <label class="radio-row">
+        <input type="radio" name="toolMode" value="particle" />
+        <span style="color: #34d399;">テスト粒子発射モード</span>
+      </label>
+    </div>
+
+    <div class="control">
+      <label><span>シミュレーション速度</span><span id="speedVal">1.0x</span></label>
+      <input id="speedRange" type="range" min="0.0" max="3.0" step="0.1" value="1.0" />
     </div>
 
     <div class="control">
@@ -85,11 +115,6 @@
       <input id="gridRange" type="range" min="18" max="48" step="2" value="30" />
     </div>
 
-    <label class="checkbox-row">
-      <input id="particleMode" type="checkbox" />
-      <span>テスト粒子発射モード</span>
-    </label>
-
     <div class="row">
       <button id="beamBtn">光線（横）を流す</button>
       <button id="clearParticlesBtn">粒子クリア</button>
@@ -100,6 +125,7 @@
       <button id="presetSingle">単一の重い天体</button>
       <button id="presetBinary">連星（2つの天体）</button>
       <button id="presetTriangle">三角配置（3天体）</button>
+      <button id="presetWormhole" style="border-color: #7e22ce; color: #e9d5ff;">ワームホール実験</button>
       <button id="clearAllBtn">すべて消去</button>
     </div>
   </aside>
@@ -112,21 +138,32 @@
     const canvas = document.getElementById("canvas");
     const ctx = canvas.getContext("2d");
 
+    const speedRange = document.getElementById("speedRange");
     const massRange = document.getElementById("massRange");
     const scaleRange = document.getElementById("scaleRange");
     const gridRange = document.getElementById("gridRange");
+
+    const speedVal = document.getElementById("speedVal");
     const massVal = document.getElementById("massVal");
     const scaleVal = document.getElementById("scaleVal");
     const gridVal = document.getElementById("gridVal");
-    const particleMode = document.getElementById("particleMode");
 
     let objects = [];
+    // ワームホール: { a: {x, y}, b: {x, y}, radius: 22 }
+    let wormholes = [];
     let particles = [];
-    let selectedIdx = null;
-    let draggingIdx = null;
+
+    let selectedObjIdx = null;
+    // draggingTarget: { type: 'mass', idx } または { type: 'wh', idx, end: 'a'|'b' }
+    let draggingTarget = null;
     let dragStart = null;
     let dragCurrent = null;
+    let animTime = 0;
     const softening = 45;
+
+    function getToolMode() {
+      return document.querySelector('input[name="toolMode"]:checked').value;
+    }
 
     function resize() {
       const rect = canvas.parentElement.getBoundingClientRect();
@@ -149,8 +186,9 @@
       const cx = canvas.width * 0.5;
       const cy = canvas.height * 0.5;
       objects = [];
+      wormholes = [];
       particles = [];
-      selectedIdx = null;
+      selectedObjIdx = null;
 
       if (type === "single") {
         objects.push({ x: cx, y: cy, mass: 2800, color: colorForMass(2800) });
@@ -169,14 +207,40 @@
             color: colorForMass(masses[i])
           });
         }
+      } else if (type === "wormhole") {
+        // 中央に重い天体、その手前と奥にワームホールを配置
+        objects.push({ x: cx, y: cy, mass: 2200, color: colorForMass(2200) });
+        wormholes.push({
+          a: { x: cx - 180, y: cy - 60 },
+          b: { x: cx + 180, y: cy + 60 },
+          radius: 22
+        });
+        // デモ用の光線を自動発射
+        for (const offset of [-85, -60, -35]) {
+          const y = cy + offset;
+          particles.push({ x: 20, y, vx: 4.8, vy: 0, cooldown: 0, trail: [{ x: 20, y }] });
+        }
       }
     }
 
-    function pickObject(x, y) {
+    function pickTarget(x, y) {
+      // ワームホールを優先判定
+      for (let i = wormholes.length - 1; i >= 0; i--) {
+        const wh = wormholes[i];
+        if (Math.hypot(x - wh.a.x, y - wh.a.y) <= wh.radius + 6) {
+          return { type: "wh", idx: i, end: "a" };
+        }
+        if (Math.hypot(x - wh.b.x, y - wh.b.y) <= wh.radius + 6) {
+          return { type: "wh", idx: i, end: "b" };
+        }
+      }
+      // 天体を判定
       for (let i = objects.length - 1; i >= 0; i--) {
         const obj = objects[i];
         const r = radiusForMass(obj.mass);
-        if (Math.hypot(x - obj.x, y - obj.y) <= r + 6) return i;
+        if (Math.hypot(x - obj.x, y - obj.y) <= r + 6) {
+          return { type: "mass", idx: i };
+        }
       }
       return null;
     }
@@ -189,33 +253,50 @@
       const y = e.clientY - rect.top;
 
       if (e.button === 2) {
-        const hit = pickObject(x, y);
-        if (hit !== null) {
-          objects.splice(hit, 1);
-          if (selectedIdx === hit) selectedIdx = null;
+        const hit = pickTarget(x, y);
+        if (hit) {
+          if (hit.type === "wh") {
+            wormholes.splice(hit.idx, 1);
+          } else {
+            objects.splice(hit.idx, 1);
+            if (selectedObjIdx === hit.idx) selectedObjIdx = null;
+          }
         }
         return;
       }
 
       if (e.button !== 0) return;
 
-      if (particleMode.checked) {
+      const mode = getToolMode();
+      if (mode === "particle") {
         dragStart = { x, y };
         dragCurrent = { x, y };
         return;
       }
 
-      const hit = pickObject(x, y);
-      if (hit !== null) {
-        draggingIdx = hit;
-        selectedIdx = hit;
-        massRange.value = objects[hit].mass;
-        massVal.textContent = objects[hit].mass;
+      const hit = pickTarget(x, y);
+      if (hit) {
+        draggingTarget = hit;
+        if (hit.type === "mass") {
+          selectedObjIdx = hit.idx;
+          massRange.value = objects[hit.idx].mass;
+          massVal.textContent = objects[hit.idx].mass;
+        }
       } else {
-        const mass = Number(massRange.value);
-        objects.push({ x, y, mass, color: colorForMass(mass) });
-        selectedIdx = objects.length - 1;
-        draggingIdx = selectedIdx;
+        if (mode === "mass") {
+          const mass = Number(massRange.value);
+          objects.push({ x, y, mass, color: colorForMass(mass) });
+          selectedObjIdx = objects.length - 1;
+          draggingTarget = { type: "mass", idx: selectedObjIdx };
+        } else if (mode === "wormhole") {
+          const offsetX = x + 140 < canvas.width - 30 ? 140 : -140;
+          wormholes.push({
+            a: { x, y },
+            b: { x: x + offsetX, y },
+            radius: 22
+          });
+          draggingTarget = { type: "wh", idx: wormholes.length - 1, end: "b" };
+        }
       }
     });
 
@@ -224,18 +305,25 @@
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
 
-      if (particleMode.checked && dragStart) {
+      if (getToolMode() === "particle" && dragStart) {
         dragCurrent = { x, y };
         return;
       }
-      if (draggingIdx !== null) {
-        objects[draggingIdx].x = Math.max(0, Math.min(canvas.width, x));
-        objects[draggingIdx].y = Math.max(0, Math.min(canvas.height, y));
+      if (draggingTarget) {
+        const clampedX = Math.max(0, Math.min(canvas.width, x));
+        const clampedY = Math.max(0, Math.min(canvas.height, y));
+        if (draggingTarget.type === "mass") {
+          objects[draggingTarget.idx].x = clampedX;
+          objects[draggingTarget.idx].y = clampedY;
+        } else if (draggingTarget.type === "wh") {
+          wormholes[draggingTarget.idx][draggingTarget.end].x = clampedX;
+          wormholes[draggingTarget.idx][draggingTarget.end].y = clampedY;
+        }
       }
     });
 
     window.addEventListener("mouseup", (e) => {
-      if (particleMode.checked && dragStart) {
+      if (getToolMode() === "particle" && dragStart) {
         const rect = canvas.getBoundingClientRect();
         const x = e.clientX - rect.left;
         const y = e.clientY - rect.top;
@@ -247,20 +335,24 @@
           y: dragStart.y,
           vx,
           vy,
+          cooldown: 0,
           trail: [{ x: dragStart.x, y: dragStart.y }]
         });
         dragStart = null;
         dragCurrent = null;
       }
-      draggingIdx = null;
+      draggingTarget = null;
     });
 
+    speedRange.addEventListener("input", () => {
+      speedVal.textContent = `${Number(speedRange.value).toFixed(1)}x`;
+    });
     massRange.addEventListener("input", () => {
       massVal.textContent = massRange.value;
-      if (selectedIdx !== null && objects[selectedIdx]) {
+      if (selectedObjIdx !== null && objects[selectedObjIdx]) {
         const m = Number(massRange.value);
-        objects[selectedIdx].mass = m;
-        objects[selectedIdx].color = colorForMass(m);
+        objects[selectedObjIdx].mass = m;
+        objects[selectedObjIdx].color = colorForMass(m);
       }
     });
     scaleRange.addEventListener("input", () => {
@@ -273,17 +365,19 @@
     document.getElementById("beamBtn").addEventListener("click", () => {
       for (const frac of [0.28, 0.42, 0.56, 0.70]) {
         const y = canvas.height * frac;
-        particles.push({ x: 20, y, vx: 4.8, vy: 0, trail: [{ x: 20, y }] });
+        particles.push({ x: 20, y, vx: 4.8, vy: 0, cooldown: 0, trail: [{ x: 20, y }] });
       }
     });
     document.getElementById("clearParticlesBtn").addEventListener("click", () => { particles = []; });
     document.getElementById("presetSingle").addEventListener("click", () => loadPreset("single"));
     document.getElementById("presetBinary").addEventListener("click", () => loadPreset("binary"));
     document.getElementById("presetTriangle").addEventListener("click", () => loadPreset("triangle"));
+    document.getElementById("presetWormhole").addEventListener("click", () => loadPreset("wormhole"));
     document.getElementById("clearAllBtn").addEventListener("click", () => {
       objects = [];
+      wormholes = [];
       particles = [];
-      selectedIdx = null;
+      selectedObjIdx = null;
     });
 
     function distortPoint(x, y) {
@@ -293,6 +387,7 @@
       let dyTotal = 0;
       let strain = 0;
 
+      // 天体による空間の引き込み
       for (const obj of objects) {
         const rx = obj.x - x;
         const ry = obj.y - y;
@@ -304,6 +399,33 @@
         dxTotal += (rx / dist) * pull;
         dyTotal += (ry / dist) * pull;
         strain += (obj.mass * scale) / (dist2 + eps2 * 1.4);
+      }
+
+      // ワームホールによる空間のねじれ・落ち込み
+      for (const wh of wormholes) {
+        const ends = [
+          { pos: wh.a, swirlDir: 1 },
+          { pos: wh.b, swirlDir: -1 }
+        ];
+        for (const item of ends) {
+          const rx = item.pos.x - x;
+          const ry = item.pos.y - y;
+          const dist2 = rx * rx + ry * ry;
+          const dist = Math.sqrt(dist2) + 1e-6;
+
+          // 喉（スロート）への吸い込み
+          let pull = (1600 * scale * 20) / Math.pow(dist2 + 1200, 0.85);
+          if (pull > dist * 0.65) pull = dist * 0.65;
+
+          // 空間のねじれ（回転成分）
+          const swirl = item.swirlDir * (1200 * scale) / (dist2 + 1800) * 18;
+          const tx = -ry / dist;
+          const ty = rx / dist;
+
+          dxTotal += (rx / dist) * pull + tx * swirl;
+          dyTotal += (ry / dist) * pull + ty * swirl;
+          strain += (2200 * scale) / (dist2 + 1600);
+        }
       }
 
       return {
@@ -320,48 +442,151 @@
       return `rgb(${r}, ${g}, ${b})`;
     }
 
-    function updateParticles() {
+    function updateParticles(dt) {
+      if (dt <= 0) return;
+
       const scale = Number(scaleRange.value);
       const eps2 = Math.pow(softening * 0.7, 2);
-      const next = [];
 
-      for (const p of particles) {
-        let ax = 0, ay = 0, absorbed = false;
-        for (const obj of objects) {
-          const rx = obj.x - p.x;
-          const ry = obj.y - p.y;
-          const dist2 = rx * rx + ry * ry;
-          const r = radiusForMass(obj.mass);
-          if (dist2 <= r * r) { absorbed = true; break; }
-          const force = (obj.mass * scale * 16) / Math.pow(dist2 + eps2, 1.25);
-          ax += rx * force;
-          ay += ry * force;
+      // 高速再生時も軌道の精度を保つためサブステップに分割
+      const subSteps = Math.max(1, Math.ceil(dt * 2));
+      const stepDt = dt / subSteps;
+
+      for (let s = 0; s < subSteps; s++) {
+        const next = [];
+
+        for (const p of particles) {
+          if (p.cooldown > 0) p.cooldown -= stepDt;
+
+          let ax = 0, ay = 0, absorbed = false;
+
+          // 天体からの重力
+          for (const obj of objects) {
+            const rx = obj.x - p.x;
+            const ry = obj.y - p.y;
+            const dist2 = rx * rx + ry * ry;
+            const r = radiusForMass(obj.mass);
+            if (dist2 <= r * r) { absorbed = true; break; }
+            const force = (obj.mass * scale * 16) / Math.pow(dist2 + eps2, 1.25);
+            ax += rx * force;
+            ay += ry * force;
+          }
+          if (absorbed) continue;
+
+          // ワームホールへの引き寄せと空間転移（ワープ）
+          let warped = false;
+          for (const wh of wormholes) {
+            const ends = [
+              { entry: wh.a, exit: wh.b },
+              { entry: wh.b, exit: wh.a }
+            ];
+            for (const pair of ends) {
+              const rx = pair.entry.x - p.x;
+              const ry = pair.entry.y - p.y;
+              const dist = Math.hypot(rx, ry);
+
+              // スロート（事象の地平）に到達したら反対側へワープ
+              if (dist <= wh.radius * 0.85 && p.cooldown <= 0) {
+                const speed = Math.hypot(p.vx, p.vy) || 1;
+                const dirX = p.vx / speed;
+                const dirY = p.vy / speed;
+
+                // 出口の少し先へ転移
+                p.x = pair.exit.x + dirX * (wh.radius + 4);
+                p.y = pair.exit.y + dirY * (wh.radius + 4);
+                p.cooldown = 15; // 連続ワープ防止クールダウン
+                // ワープ直後の軌跡が画面を横切らないようリセット
+                p.trail = [{ x: p.x, y: p.y }];
+                warped = true;
+                break;
+              } else if (dist < 160) {
+                // ワームホール付近の弱い重力レンズ引き込み
+                const pull = (450 * scale) / Math.pow(dist * dist + 900, 1.15);
+                ax += rx * pull;
+                ay += ry * pull;
+              }
+            }
+            if (warped) break;
+          }
+
+          p.vx += ax * stepDt;
+          p.vy += ay * stepDt;
+          p.x += p.vx * stepDt;
+          p.y += p.vy * stepDt;
+
+          if (s === subSteps - 1) {
+            p.trail.push({ x: p.x, y: p.y });
+            if (p.trail.length > 80) p.trail.shift();
+          }
+
+          if (p.x >= -80 && p.x <= canvas.width + 80 && p.y >= -80 && p.y <= canvas.height + 80) {
+            next.push(p);
+          }
         }
-        if (absorbed) continue;
-
-        p.vx += ax;
-        p.vy += ay;
-        p.x += p.vx;
-        p.y += p.vy;
-        p.trail.push({ x: p.x, y: p.y });
-        if (p.trail.length > 80) p.trail.shift();
-
-        if (p.x >= -80 && p.x <= canvas.width + 80 && p.y >= -80 && p.y <= canvas.height + 80) {
-          next.push(p);
-        }
+        particles = next;
       }
-      particles = next;
+    }
+
+    function drawWormholeEnd(pos, r, label, isEntry) {
+      ctx.save();
+      // 外周の降着円盤・空間のゆがみリング
+      const grad = ctx.createRadialGradient(pos.x, pos.y, r * 0.2, pos.x, pos.y, r * 1.9);
+      if (isEntry) {
+        grad.addColorStop(0, "#020617");
+        grad.addColorStop(0.45, "#6b21a8");
+        grad.addColorStop(0.75, "rgba(192, 132, 252, 0.35)");
+        grad.addColorStop(1, "rgba(192, 132, 252, 0)");
+      } else {
+        grad.addColorStop(0, "#020617");
+        grad.addColorStop(0.45, "#1d4ed8");
+        grad.addColorStop(0.75, "rgba(56, 189, 248, 0.35)");
+        grad.addColorStop(1, "rgba(56, 189, 248, 0)");
+      }
+
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(pos.x, pos.y, r * 1.9, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 回転する渦リング
+      ctx.translate(pos.x, pos.y);
+      ctx.rotate(isEntry ? animTime * 1.5 : -animTime * 1.5);
+      ctx.strokeStyle = isEntry ? "#e879f9" : "#38bdf8";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.15, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // 中心の暗い穴（スロート）
+      ctx.fillStyle = "#030712";
+      ctx.strokeStyle = isEntry ? "#c084fc" : "#7dd3fc";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(pos.x, pos.y, r * 0.72, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#e9d5ff";
+      ctx.font = "bold 11px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(label, pos.x, pos.y + r * 1.9 + 12);
     }
 
     function render() {
+      const speed = Number(speedRange.value);
+      animTime += 0.02 * speed;
+
       ctx.fillStyle = "#090d16";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      updateParticles();
+      updateParticles(speed);
 
       const step = Number(gridRange.value);
       const subStep = Math.max(12, Math.floor(step / 2));
 
+      // 空間グリッド描画（横線）
       for (let y = 0; y <= canvas.height + step; y += step) {
         let prev = null;
         for (let x = 0; x <= canvas.width + subStep; x += subStep) {
@@ -379,6 +604,7 @@
         }
       }
 
+      // 空間グリッド描画（縦線）
       for (let x = 0; x <= canvas.width + step; x += step) {
         let prev = null;
         for (let y = 0; y <= canvas.height + subStep; y += subStep) {
@@ -396,6 +622,23 @@
         }
       }
 
+      // ワームホール間の高次元接続ライン（ワームホール・ブリッジ）
+      wormholes.forEach((wh, idx) => {
+        ctx.save();
+        ctx.strokeStyle = "rgba(192, 132, 252, 0.28)";
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([5, 7]);
+        ctx.beginPath();
+        ctx.moveTo(wh.a.x, wh.a.y);
+        ctx.lineTo(wh.b.x, wh.b.y);
+        ctx.stroke();
+        ctx.restore();
+
+        drawWormholeEnd(wh.a, wh.radius, `WH-${idx + 1}A`, true);
+        drawWormholeEnd(wh.b, wh.radius, `WH-${idx + 1}B`, false);
+      });
+
+      // テスト粒子描画
       for (const p of particles) {
         if (p.trail.length >= 2) {
           ctx.strokeStyle = "#34d399";
@@ -413,6 +656,7 @@
         ctx.fill();
       }
 
+      // 粒子発射ドラッグガイド
       if (dragStart && dragCurrent) {
         const vx = (dragStart.x - dragCurrent.x) * 0.08;
         const vy = (dragStart.y - dragCurrent.y) * 0.08;
@@ -428,6 +672,7 @@
         ctx.stroke();
       }
 
+      // 天体描画
       const scale = Number(scaleRange.value);
       objects.forEach((obj, idx) => {
         const r = radiusForMass(obj.mass);
@@ -442,8 +687,8 @@
         ctx.restore();
 
         ctx.fillStyle = obj.color;
-        ctx.strokeStyle = idx === selectedIdx ? "#ffffff" : "#0f172a";
-        ctx.lineWidth = idx === selectedIdx ? 2.5 : 1.5;
+        ctx.strokeStyle = idx === selectedObjIdx ? "#ffffff" : "#0f172a";
+        ctx.lineWidth = idx === selectedObjIdx ? 2.5 : 1.5;
         ctx.beginPath();
         ctx.arc(obj.x, obj.y, r, 0, Math.PI * 2);
         ctx.fill();
