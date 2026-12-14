@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>空間のゆがみシミュレーター（中性子星・惑星・広域ズーム対応）</title>
+  <title>空間のゆがみシミュレーター（惑星軌道・数字キー切替・Enter発射対応）</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -15,7 +15,7 @@
       overflow: hidden;
     }
     aside {
-      width: 325px;
+      width: 330px;
       padding: 12px 14px;
       background: #111827;
       border-right: 1px solid #1f2937;
@@ -26,13 +26,26 @@
     }
     h1 { font-size: 1.02rem; }
     .guide {
-      font-size: 0.76rem;
+      font-size: 0.75rem;
       line-height: 1.45;
       color: #94a3b8;
       background: #0b101b;
       padding: 8px 10px;
       border-radius: 8px;
       border: 1px solid #1e293b;
+    }
+    .key-badge {
+      display: inline-block;
+      min-width: 16px;
+      text-align: center;
+      padding: 0 4px;
+      margin-right: 4px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: #f8fafc;
+      background: #1e293b;
+      border: 1px solid #475569;
+      border-radius: 4px;
     }
     .control { display: flex; flex-direction: column; gap: 3px; }
     .control label { font-size: 0.81rem; display: flex; justify-content: space-between; }
@@ -69,8 +82,8 @@
     .radio-row {
       display: flex;
       align-items: center;
-      gap: 7px;
-      font-size: 0.8rem;
+      gap: 6px;
+      font-size: 0.79rem;
       cursor: pointer;
     }
     main { flex: 1; position: relative; }
@@ -93,48 +106,57 @@
   <aside>
     <h1>空間のゆがみ操作</h1>
     <div class="guide">
+      ・キー <b>1〜9</b>：モード切替 ／ <b>Enter</b>：粒子発射<br>
       ・左クリック：選択中のモードを実行<br>
       ・ドラッグ：天体 / ホール類を移動<br>
-      ・右クリック：対象を削除<br>
-      ・ホイール：拡大縮小 ／ 中ドラッグ：視点移動
+      ・右クリック：対象を削除 ／ ホイール：拡大縮小
     </div>
 
     <div class="mode-group">
-      <span style="font-size: 0.76rem; color: #94a3b8;">左クリックの操作モード</span>
+      <span style="font-size: 0.76rem; color: #94a3b8;">左クリックの操作モード（数字キー 1〜9）</span>
       <label class="radio-row">
         <input type="radio" name="toolMode" value="planet" />
-        <span style="color: #4ade80;">惑星（小型天体）を配置・移動</span>
+        <span class="key-badge">1</span>
+        <span style="color: #4ade80;">惑星（小型天体・軌道描画）</span>
       </label>
       <label class="radio-row">
         <input type="radio" name="toolMode" value="mass" checked />
+        <span class="key-badge">2</span>
         <span style="color: #facc15;">恒星（通常質量）を配置・移動</span>
       </label>
       <label class="radio-row">
         <input type="radio" name="toolMode" value="neutron" />
+        <span class="key-badge">3</span>
         <span style="color: #38bdf8; font-weight: 600;">中性子星（ジェット付）を配置</span>
       </label>
       <label class="radio-row">
         <input type="radio" name="toolMode" value="blackhole" />
+        <span class="key-badge">4</span>
         <span style="color: #fb923c; font-weight: 600;">ブラックホールを配置・移動</span>
       </label>
       <label class="radio-row">
         <input type="radio" name="toolMode" value="whitehole" />
+        <span class="key-badge">5</span>
         <span style="color: #f8fafc;">ホワイトホールを配置・移動</span>
       </label>
       <label class="radio-row">
         <input type="radio" name="toolMode" value="wormhole" />
+        <span class="key-badge">6</span>
         <span style="color: #c084fc;">ワームホール（ペア）を配置</span>
       </label>
       <label class="radio-row">
         <input type="radio" name="toolMode" value="orbit" />
+        <span class="key-badge">7</span>
         <span style="color: #7dd3fc;">円軌道自動発射モード</span>
       </label>
       <label class="radio-row">
         <input type="radio" name="toolMode" value="particle" />
+        <span class="key-badge">8</span>
         <span style="color: #34d399;">手動ドラッグ発射モード</span>
       </label>
       <label class="radio-row">
         <input type="radio" name="toolMode" value="pan" />
+        <span class="key-badge">9</span>
         <span style="color: #cbd5e1;">視点移動（パン）モード</span>
       </label>
     </div>
@@ -170,7 +192,7 @@
     </div>
 
     <div class="control">
-      <label><span>配置する質量（恒星/BH/中性子星）</span><span id="massVal">1800</span></label>
+      <label><span>配置する質量</span><span id="massVal">1800</span></label>
       <input id="massRange" type="range" min="150" max="4500" step="50" value="1800" />
     </div>
 
@@ -229,16 +251,27 @@
     const toggleDirBtn = document.getElementById("toggleDirBtn");
     const hudText = document.getElementById("hudText");
 
-    // 広大なワールド空間の半サイズ（-2000 〜 +2000 の 4000x4000 フィールド）
     const WORLD_HALF = 2000;
 
-    // カメラ状態（ワールド座標のどこを画面中央に映すか + ズーム倍率）
+    // 1〜9 キーに対応する操作モード順
+    const MODE_KEYS = [
+      "planet",     // 1
+      "mass",       // 2
+      "neutron",    // 3
+      "blackhole",  // 4
+      "whitehole",  // 5
+      "wormhole",   // 6
+      "orbit",      // 7
+      "particle",   // 8
+      "pan"         // 9
+    ];
+
     let cam = { x: 0, y: 0, zoom: 0.8 };
     let isPanning = false;
     let panLastScreen = null;
     let spacePressed = false;
 
-    // objects: { x, y, mass, type: 'planet' | 'star' | 'neutron' | 'bh' | 'wh', color, spinOffset }
+    // objects: { x, y, vx, vy, mass, type, color, spinOffset, trail }
     let objects = [];
     let wormholes = [];
     let particles = [];
@@ -256,6 +289,11 @@
       return document.querySelector('input[name="toolMode"]:checked').value;
     }
 
+    function setToolMode(modeValue) {
+      const radio = document.querySelector(`input[name="toolMode"][value="${modeValue}"]`);
+      if (radio) radio.checked = true;
+    }
+
     function resize() {
       const rect = canvas.parentElement.getBoundingClientRect();
       canvas.width = Math.max(100, Math.floor(rect.width));
@@ -263,19 +301,10 @@
     }
     window.addEventListener("resize", resize);
 
-    // スクリーン座標 → ワールド座標
     function screenToWorld(sx, sy) {
       return {
         x: (sx - canvas.width * 0.5) / cam.zoom + cam.x,
         y: (sy - canvas.height * 0.5) / cam.zoom + cam.y
-      };
-    }
-
-    // ワールド座標 → スクリーン座標
-    function worldToScreen(wx, wy) {
-      return {
-        x: (wx - cam.x) * cam.zoom + canvas.width * 0.5,
-        y: (wy - cam.y) * cam.zoom + canvas.height * 0.5
       };
     }
 
@@ -287,8 +316,8 @@
 
     function colorForMass(mass, type = "star") {
       if (type === "planet") {
-        if (mass >= 550) return "#38bdf8"; // 氷・ガス惑星風
-        if (mass >= 350) return "#34d399"; // 地球型惑星風
+        if (mass >= 550) return "#38bdf8";
+        if (mass >= 350) return "#34d399";
         return "#a3e635";
       }
       if (mass >= 3200) return "#f97316";
@@ -301,7 +330,6 @@
         return Math.max(6, Math.min(11, Math.sqrt(obj.mass) * 0.36));
       }
       if (obj.type === "neutron") {
-        // 中性子星は超高密度で極めて小さい（半径 8〜11px 程度）
         return Math.max(8, Math.min(12, Math.sqrt(obj.mass) * 0.2));
       }
       if (obj.type === "bh" || obj.type === "wh") {
@@ -312,7 +340,7 @@
 
     function effectiveGravityMass(obj) {
       if (obj.type === "bh") return obj.mass * 1.65;
-      if (obj.type === "neutron") return obj.mass * 1.35; // 高密度の強い重力
+      if (obj.type === "neutron") return obj.mass * 1.35;
       if (obj.type === "wh") return -obj.mass * 1.45;
       return obj.mass;
     }
@@ -321,7 +349,7 @@
       let nearest = null;
       let minDist = Infinity;
       for (const obj of objects) {
-        if (obj.type === "wh") continue;
+        if (obj.type === "wh" || obj.type === "planet") continue;
         const d = Math.hypot(px - obj.x, py - obj.y);
         if (d < minDist) {
           minDist = d;
@@ -375,6 +403,79 @@
       });
     }
 
+    // Enterキー押下時：いつでもテスト粒子を発射
+    function triggerEnterParticle() {
+      const mode = getToolMode();
+
+      if (hoverWorld) {
+        if (mode === "orbit") {
+          const nearest = findNearestAttractor(hoverWorld.x, hoverWorld.y);
+          if (nearest) {
+            launchCircularParticle(nearest.obj, hoverWorld.x, hoverWorld.y);
+            return;
+          }
+        }
+        // カーソル位置から発射（最寄り引力天体があれば接線方向、なければ右向き）
+        const nearest = findNearestAttractor(hoverWorld.x, hoverWorld.y);
+        if (nearest) {
+          const orbit = computeCircularOrbitVelocity(nearest.obj, hoverWorld.x, hoverWorld.y);
+          if (orbit) {
+            particles.push({
+              x: hoverWorld.x,
+              y: hoverWorld.y,
+              vx: orbit.vx,
+              vy: orbit.vy,
+              cooldown: 0,
+              trail: [{ x: hoverWorld.x, y: hoverWorld.y }]
+            });
+            return;
+          }
+        }
+        particles.push({
+          x: hoverWorld.x,
+          y: hoverWorld.y,
+          vx: 4.5,
+          vy: 0,
+          cooldown: 0,
+          trail: [{ x: hoverWorld.x, y: hoverWorld.y }]
+        });
+        return;
+      }
+
+      // カーソルがキャンバス外にある場合は選択中または最寄りの引力天体の指定半径から発射
+      const attractors = objects.filter((o) => o.type !== "wh" && o.type !== "planet");
+      if (attractors.length > 0) {
+        const targetObj = (selectedObjIdx !== null && objects[selectedObjIdx] && objects[selectedObjIdx].type !== "wh" && objects[selectedObjIdx].type !== "planet")
+          ? objects[selectedObjIdx]
+          : attractors[0];
+        const r = Number(orbitRadiusRange.value);
+        launchCircularParticle(targetObj, targetObj.x, targetObj.y - r);
+      } else {
+        particles.push({
+          x: cam.x - 160,
+          y: cam.y,
+          vx: 4.5,
+          vy: 0,
+          cooldown: 0,
+          trail: [{ x: cam.x - 160, y: cam.y }]
+        });
+      }
+    }
+
+    function createPlanetObject(wx, wy, mass = 350, vx = 0, vy = 0) {
+      return {
+        x: wx,
+        y: wy,
+        vx,
+        vy,
+        mass,
+        type: "planet",
+        color: colorForMass(mass, "planet"),
+        spinOffset: Math.random() * Math.PI * 2,
+        trail: [{ x: wx, y: wy }]
+      };
+    }
+
     function emitFromWhiteholes() {
       const whList = objects.filter((o) => o.type === "wh");
       if (whList.length === 0) return;
@@ -408,35 +509,44 @@
       updateZoomUI();
 
       if (type === "solar") {
-        // 中央の恒星と大小3つの惑星＋衛星
-        const sun = { x: 0, y: 0, mass: 3000, type: "star", color: colorForMass(3000) };
-        const p1 = { x: 180, y: 0, mass: 320, type: "planet", color: colorForMass(320, "planet") };
-        const p2 = { x: -320, y: 80, mass: 580, type: "planet", color: colorForMass(580, "planet") };
-        const p3 = { x: 110, y: -440, mass: 260, type: "planet", color: colorForMass(260, "planet") };
+        const sun = { x: 0, y: 0, vx: 0, vy: 0, mass: 3000, type: "star", color: colorForMass(3000), spinOffset: 0, trail: [] };
+
+        const p1Pos = { x: 180, y: 0 };
+        const p1Orb = computeCircularOrbitVelocity(sun, p1Pos.x, p1Pos.y);
+        const p1 = createPlanetObject(p1Pos.x, p1Pos.y, 320, p1Orb ? p1Orb.vx : 0, p1Orb ? p1Orb.vy : -3.5);
+
+        const p2Pos = { x: -320, y: 80 };
+        const p2Orb = computeCircularOrbitVelocity(sun, p2Pos.x, p2Pos.y);
+        const p2 = createPlanetObject(p2Pos.x, p2Pos.y, 580, p2Orb ? p2Orb.vx : 0, p2Orb ? p2Orb.vy : 2.8);
+
+        const p3Pos = { x: 110, y: -440 };
+        const p3Orb = computeCircularOrbitVelocity(sun, p3Pos.x, p3Pos.y);
+        const p3 = createPlanetObject(p3Pos.x, p3Pos.y, 260, p3Orb ? p3Orb.vx : 2.4, p3Orb ? p3Orb.vy : 0);
+
         objects.push(sun, p1, p2, p3);
         selectedObjIdx = 0;
-        // 惑星の周りに小さな衛星軌道を投入
+
         launchCircularParticle(p1, p1.x, p1.y - 38);
         launchCircularParticle(p2, p2.x, p2.y - 52);
       } else if (type === "neutron") {
-        // 中性子星パルサー（相対論的ジェット放射）
-        const ns = { x: 0, y: 0, mass: 2900, type: "neutron", color: "#38bdf8", spinOffset: 0.3 };
-        objects.push(ns);
+        const ns = { x: 0, y: 0, vx: 0, vy: 0, mass: 2900, type: "neutron", color: "#38bdf8", spinOffset: 0.3, trail: [] };
+        const pOrb = computeCircularOrbitVelocity(ns, 220, 0);
+        const p = createPlanetObject(220, 0, 340, pOrb ? pOrb.vx : 0, pOrb ? pOrb.vy : -3.5);
+        objects.push(ns, p);
         selectedObjIdx = 0;
-        // 近接高速円軌道粒子
         launchCircularParticle(ns, 0, -110);
         launchCircularParticle(ns, 0, -180);
       } else if (type === "binary") {
-        objects.push({ x: -160, y: -20, mass: 2400, type: "star", color: colorForMass(2400) });
-        objects.push({ x: 160, y: 20, mass: 1800, type: "neutron", color: "#38bdf8", spinOffset: 1.1 });
+        objects.push({ x: -160, y: -20, vx: 0, vy: 0, mass: 2400, type: "star", color: colorForMass(2400), spinOffset: 0, trail: [] });
+        objects.push({ x: 160, y: 20, vx: 0, vy: 0, mass: 1800, type: "neutron", color: "#38bdf8", spinOffset: 1.1, trail: [] });
         selectedObjIdx = 0;
       } else if (type === "bhwh") {
-        objects.push({ x: -200, y: 0, mass: 2600, type: "wh", color: "#f8fafc" });
-        objects.push({ x: 200, y: 0, mass: 3200, type: "bh", color: "#000000" });
+        objects.push({ x: -200, y: 0, vx: 0, vy: 0, mass: 2600, type: "wh", color: "#f8fafc", spinOffset: 0, trail: [] });
+        objects.push({ x: 200, y: 0, vx: 0, vy: 0, mass: 3200, type: "bh", color: "#000000", spinOffset: 0, trail: [] });
         selectedObjIdx = 1;
         emitFromWhiteholes();
       } else if (type === "wormhole") {
-        objects.push({ x: 0, y: 0, mass: 2400, type: "bh", color: "#000000" });
+        objects.push({ x: 0, y: 0, vx: 0, vy: 0, mass: 2400, type: "bh", color: "#000000", spinOffset: 0, trail: [] });
         selectedObjIdx = 0;
         wormholes.push({
           a: { x: -220, y: -70 },
@@ -470,7 +580,34 @@
       return null;
     }
 
-    // ホイールでカーソル中心の拡大・縮小
+    // キーボード操作（数字キー 1〜9 でモード切替、Enter で粒子発射、Space でパン）
+    window.addEventListener("keydown", (e) => {
+      const tag = document.activeElement && document.activeElement.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+
+      if (e.code === "Space") {
+        spacePressed = true;
+        return;
+      }
+
+      if (e.key === "Enter") {
+        e.preventDefault();
+        triggerEnterParticle();
+        return;
+      }
+
+      if (e.key >= "1" && e.key <= "9") {
+        const idx = Number(e.key) - 1;
+        if (MODE_KEYS[idx]) {
+          setToolMode(MODE_KEYS[idx]);
+        }
+      }
+    });
+
+    window.addEventListener("keyup", (e) => {
+      if (e.code === "Space") spacePressed = false;
+    });
+
     canvas.addEventListener("wheel", (e) => {
       e.preventDefault();
       const rect = canvas.getBoundingClientRect();
@@ -481,18 +618,10 @@
       const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
       cam.zoom = Math.max(0.25, Math.min(2.5, cam.zoom * factor));
 
-      // ズーム後もカーソル下のワールド座標がズレないようにカメラ位置を補正
       cam.x = beforeWorld.x - (sx - canvas.width * 0.5) / cam.zoom;
       cam.y = beforeWorld.y - (sy - canvas.height * 0.5) / cam.zoom;
       updateZoomUI();
     }, { passive: false });
-
-    window.addEventListener("keydown", (e) => {
-      if (e.code === "Space") spacePressed = true;
-    });
-    window.addEventListener("keyup", (e) => {
-      if (e.code === "Space") spacePressed = false;
-    });
 
     canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 
@@ -502,7 +631,6 @@
       const sy = e.clientY - rect.top;
       const wPos = screenToWorld(sx, sy);
 
-      // 中ボタン または Space+左クリック または パンモード
       if (e.button === 1 || (e.button === 0 && (spacePressed || getToolMode() === "pan"))) {
         isPanning = true;
         panLastScreen = { x: sx, y: sy };
@@ -528,7 +656,7 @@
 
       if (mode === "orbit") {
         const hitObj = pickTargetWorld(wPos.x, wPos.y);
-        if (hitObj && hitObj.type === "mass" && objects[hitObj.idx].type !== "wh") {
+        if (hitObj && hitObj.type === "mass" && objects[hitObj.idx].type !== "wh" && objects[hitObj.idx].type !== "planet") {
           selectedObjIdx = hitObj.idx;
           const targetObj = objects[hitObj.idx];
           const r = Number(orbitRadiusRange.value);
@@ -569,6 +697,22 @@
                         : mode === "blackhole" ? "bh"
                         : mode === "whitehole" ? "wh"
                         : "star";
+
+          let vx = 0;
+          let vy = 0;
+          if (objType === "planet") {
+            const nearest = findNearestAttractor(wPos.x, wPos.y);
+            if (nearest) {
+              const tempObj = { x: wPos.x, y: wPos.y, mass, type: "planet" };
+              const orb = computeCircularOrbitVelocity(nearest.obj, wPos.x, wPos.y);
+              if (orb) {
+                vx = orb.vx;
+                vy = orb.vy;
+              }
+              void tempObj;
+            }
+          }
+
           const color = objType === "bh" ? "#000000"
                       : objType === "wh" ? "#f8fafc"
                       : objType === "neutron" ? "#38bdf8"
@@ -576,10 +720,13 @@
           objects.push({
             x: wPos.x,
             y: wPos.y,
+            vx,
+            vy,
             mass,
             type: objType,
             color,
-            spinOffset: Math.random() * Math.PI * 2
+            spinOffset: Math.random() * Math.PI * 2,
+            trail: objType === "planet" ? [{ x: wPos.x, y: wPos.y }] : []
           });
           selectedObjIdx = objects.length - 1;
           draggingTarget = { type: "mass", idx: selectedObjIdx };
@@ -620,8 +767,12 @@
         const clampedX = Math.max(-WORLD_HALF, Math.min(WORLD_HALF, wPos.x));
         const clampedY = Math.max(-WORLD_HALF, Math.min(WORLD_HALF, wPos.y));
         if (draggingTarget.type === "mass") {
-          objects[draggingTarget.idx].x = clampedX;
-          objects[draggingTarget.idx].y = clampedY;
+          const obj = objects[draggingTarget.idx];
+          obj.x = clampedX;
+          obj.y = clampedY;
+          if (obj.type === "planet") {
+            obj.trail = [{ x: obj.x, y: obj.y }];
+          }
         } else if (draggingTarget.type === "wh") {
           wormholes[draggingTarget.idx][draggingTarget.end].x = clampedX;
           wormholes[draggingTarget.idx][draggingTarget.end].y = clampedY;
@@ -682,9 +833,9 @@
     });
 
     document.getElementById("spawnFixedOrbitBtn").addEventListener("click", () => {
-      const attractors = objects.filter((o) => o.type !== "wh");
+      const attractors = objects.filter((o) => o.type !== "wh" && o.type !== "planet");
       if (attractors.length === 0) return;
-      const targetObj = (selectedObjIdx !== null && objects[selectedObjIdx] && objects[selectedObjIdx].type !== "wh")
+      const targetObj = (selectedObjIdx !== null && objects[selectedObjIdx] && objects[selectedObjIdx].type !== "wh" && objects[selectedObjIdx].type !== "planet")
         ? objects[selectedObjIdx]
         : attractors[0];
       const r = Number(orbitRadiusRange.value);
@@ -712,7 +863,6 @@
     });
 
     document.getElementById("beamBtn").addEventListener("click", () => {
-      // 現在見えている画面の左端から広域に光線ビームを発射
       const leftW = screenToWorld(20, 0).x;
       const topW = screenToWorld(0, 0).y;
       const botW = screenToWorld(0, canvas.height).y;
@@ -806,6 +956,84 @@
       const g = Math.round(39 + (72 - 39) * t);
       const b = Math.round(58 + (153 - 58) * t);
       return `rgb(${r}, ${g}, ${b})`;
+    }
+
+    // 惑星の軌道移動と他天体からの重力計算
+    function updatePlanets(dt) {
+      if (dt <= 0) return;
+
+      const scale = Number(scaleRange.value);
+      const eps = softening * 0.6;
+      const eps2 = eps * eps;
+      const subSteps = Math.max(4, Math.ceil(dt * 8));
+      const stepDt = dt / subSteps;
+
+      for (let s = 0; s < subSteps; s++) {
+        const surviving = [];
+        for (let i = 0; i < objects.length; i++) {
+          const obj = objects[i];
+          if (obj.type !== "planet") {
+            surviving.push(obj);
+            continue;
+          }
+          // ドラッグ中の惑星は手動か優先
+          if (draggingTarget && draggingTarget.type === "mass" && objects[draggingTarget.idx] === obj) {
+            surviving.push(obj);
+            continue;
+          }
+
+          let ax = 0, ay = 0, absorbed = false;
+          for (let j = 0; j < objects.length; j++) {
+            if (i === j) continue;
+            const other = objects[j];
+            if (other.type === "planet") continue;
+
+            const rx = other.x - obj.x;
+            const ry = other.y - obj.y;
+            const dist2 = rx * rx + ry * ry;
+            const rOther = radiusForObject(other);
+
+            if (other.type === "wh") {
+              const effMass = effectiveGravityMass(other);
+              const force = (effMass * scale * 16) / Math.pow(dist2 + eps2, 1.25);
+              ax += rx * force;
+              ay += ry * force;
+            } else {
+              if (dist2 <= rOther * rOther) {
+                absorbed = true;
+                break;
+              }
+              const effMass = effectiveGravityMass(other);
+              const force = (effMass * scale * 16) / Math.pow(dist2 + eps2, 1.25);
+              ax += rx * force;
+              ay += ry * force;
+            }
+          }
+
+          if (absorbed) continue;
+
+          obj.vx = (obj.vx || 0) + ax * stepDt;
+          obj.vy = (obj.vy || 0) + ay * stepDt;
+          obj.x += obj.vx * stepDt;
+          obj.y += obj.vy * stepDt;
+
+          if (s === subSteps - 1) {
+            if (!obj.trail) obj.trail = [];
+            obj.trail.push({ x: obj.x, y: obj.y });
+            if (obj.trail.length > 220) obj.trail.shift();
+          }
+
+          surviving.push(obj);
+        }
+
+        // 吸収された惑星のインデックス整合性を保つ
+        if (surviving.length !== objects.length) {
+          objects = surviving;
+          if (selectedObjIdx !== null && selectedObjIdx >= objects.length) {
+            selectedObjIdx = null;
+          }
+        }
+      }
     }
 
     function updateParticles(dt) {
@@ -962,15 +1190,13 @@
       const fontSize = Math.max(10, 11 / cam.zoom);
 
       if (obj.type === "neutron") {
-        // 中性子星（パルサー）：高速自転する相対論的ジェット＋強い磁気圏ハロー
-        const spinAngle = (obj.spinOffset || 0) + animTime * 6.5; // 高速スピン
+        const spinAngle = (obj.spinOffset || 0) + animTime * 6.5;
         const jetLength = 150 + obj.mass * 0.045;
 
         ctx.save();
         ctx.translate(obj.x, obj.y);
         ctx.rotate(spinAngle);
 
-        // 両極からの相対論的ジェット（上下2方向）
         for (const dir of [-1, 1]) {
           const jetGrad = ctx.createLinearGradient(0, 0, 0, dir * jetLength);
           jetGrad.addColorStop(0, "rgba(224, 242, 254, 0.95)");
@@ -978,7 +1204,6 @@
           jetGrad.addColorStop(0.7, "rgba(14, 165, 233, 0.2)");
           jetGrad.addColorStop(1, "rgba(14, 165, 233, 0)");
 
-          // ジェットの円錐ビーム
           ctx.fillStyle = jetGrad;
           ctx.beginPath();
           ctx.moveTo(-r * 0.35, 0);
@@ -988,7 +1213,6 @@
           ctx.closePath();
           ctx.fill();
 
-          // 中心の鋭い高エネルギーコアビーム
           ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
           ctx.lineWidth = 1.6;
           ctx.beginPath();
@@ -997,7 +1221,6 @@
           ctx.stroke();
         }
 
-        // 磁気圏の双極子リング
         ctx.strokeStyle = "rgba(125, 211, 252, 0.35)";
         ctx.lineWidth = 1.2;
         ctx.beginPath();
@@ -1009,7 +1232,6 @@
 
         ctx.restore();
 
-        // 青白く輝く超高密度ハロー
         ctx.save();
         const glow = ctx.createRadialGradient(obj.x, obj.y, r * 0.2, obj.x, obj.y, r * 3.2);
         glow.addColorStop(0, "#ffffff");
@@ -1021,7 +1243,6 @@
         ctx.fill();
         ctx.restore();
 
-        // コア本体
         ctx.fillStyle = "#e0f2fe";
         ctx.strokeStyle = idx === selectedObjIdx ? "#ffffff" : "#0284c7";
         ctx.lineWidth = idx === selectedObjIdx ? 2.5 : 1.5;
@@ -1110,7 +1331,20 @@
       }
 
       if (obj.type === "planet") {
-        // 小型惑星：大気圏の薄いリム＋縞模様
+        // 惑星が粒子のように描く軌道（trail）
+        if (obj.trail && obj.trail.length >= 2) {
+          ctx.save();
+          ctx.strokeStyle = "rgba(74, 222, 128, 0.65)";
+          ctx.lineWidth = 1.8 / Math.max(0.6, cam.zoom);
+          ctx.beginPath();
+          ctx.moveTo(obj.trail[0].x, obj.trail[0].y);
+          for (let i = 1; i < obj.trail.length; i++) {
+            ctx.lineTo(obj.trail[i].x, obj.trail[i].y);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
         ctx.save();
         ctx.fillStyle = obj.color;
         ctx.strokeStyle = idx === selectedObjIdx ? "#ffffff" : "rgba(186, 230, 253, 0.6)";
@@ -1120,7 +1354,6 @@
         ctx.fill();
         ctx.stroke();
 
-        // 惑星らしい影（陰影）
         ctx.fillStyle = "rgba(2, 6, 23, 0.45)";
         ctx.beginPath();
         ctx.arc(obj.x + r * 0.25, obj.y + r * 0.2, r * 0.88, 0, Math.PI * 2);
@@ -1165,32 +1398,29 @@
       ctx.fillStyle = "#060911";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
+      updatePlanets(speed);
       updateParticles(speed);
 
-      // カメラ変換を適用して広大なワールド空間を描画
       ctx.save();
       ctx.translate(canvas.width * 0.5, canvas.height * 0.5);
       ctx.scale(cam.zoom, cam.zoom);
       ctx.translate(-cam.x, -cam.y);
 
-      // フィールド外枠ライン
       ctx.strokeStyle = "rgba(51, 65, 85, 0.5)";
       ctx.lineWidth = 2 / cam.zoom;
       ctx.strokeRect(-WORLD_HALF, -WORLD_HALF, WORLD_HALF * 2, WORLD_HALF * 2);
 
-      // 画面に見えている範囲（カリング領域）だけグリッドを計算して高速化
       const topLeft = screenToWorld(0, 0);
       const bottomRight = screenToWorld(canvas.width, canvas.height);
       const step = Number(gridRange.value);
       const subStep = Math.max(14, Math.floor(step / 2));
-      const pad = 220; // ゆがみで画面外から引き込まれる分を考慮
+      const pad = 220;
 
       const startX = Math.max(-WORLD_HALF, Math.floor((topLeft.x - pad) / step) * step);
       const endX = Math.min(WORLD_HALF, Math.ceil((bottomRight.x + pad) / step) * step);
       const startY = Math.max(-WORLD_HALF, Math.floor((topLeft.y - pad) / step) * step);
       const endY = Math.min(WORLD_HALF, Math.ceil((bottomRight.y + pad) / step) * step);
 
-      // グリッド（横線）
       for (let y = startY; y <= endY; y += step) {
         let prev = null;
         for (let x = startX; x <= endX; x += subStep) {
@@ -1208,7 +1438,6 @@
         }
       }
 
-      // グリッド（縦線）
       for (let x = startX; x <= endX; x += step) {
         let prev = null;
         for (let y = startY; y <= endY; y += subStep) {
@@ -1226,7 +1455,6 @@
         }
       }
 
-      // ワームホール
       wormholes.forEach((wh, idx) => {
         ctx.save();
         ctx.strokeStyle = "rgba(192, 132, 252, 0.28)";
@@ -1242,7 +1470,6 @@
         drawWormholeEnd(wh.b, wh.radius, `WH-${idx + 1}B`, false);
       });
 
-      // 円軌道プレビュー
       if (getToolMode() === "orbit" && hoverWorld) {
         const nearest = findNearestAttractor(hoverWorld.x, hoverWorld.y);
         if (nearest) {
@@ -1278,7 +1505,6 @@
         }
       }
 
-      // テスト粒子
       for (const p of particles) {
         if (p.trail.length >= 2) {
           ctx.strokeStyle = "#34d399";
@@ -1296,7 +1522,6 @@
         ctx.fill();
       }
 
-      // 手動発射ガイド
       if (dragStartWorld && dragCurrentWorld) {
         const vx = (dragStartWorld.x - dragCurrentWorld.x) * 0.08;
         const vy = (dragStartWorld.y - dragCurrentWorld.y) * 0.08;
@@ -1312,7 +1537,6 @@
         ctx.stroke();
       }
 
-      // 天体描画
       const scale = Number(scaleRange.value);
       objects.forEach((obj, idx) => {
         drawCelestialObject(obj, idx, scale);
@@ -1324,7 +1548,7 @@
     }
 
     resize();
-    loadPreset("neutron");
+    loadPreset("solar");
     requestAnimationFrame(render);
   </script>
 </body>
