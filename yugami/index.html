@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>空間のゆがみシミュレーター（速度調整・ワームホール対応）</title>
+  <title>空間のゆがみシミュレーター（円軌道自動計算・ワームホール対応）</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -15,41 +15,41 @@
       overflow: hidden;
     }
     aside {
-      width: 300px;
-      padding: 16px;
+      width: 310px;
+      padding: 14px 16px;
       background: #111827;
       border-right: 1px solid #1f2937;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
       overflow-y: auto;
     }
-    h1 { font-size: 1.1rem; }
+    h1 { font-size: 1.05rem; }
     .guide {
-      font-size: 0.8rem;
-      line-height: 1.5;
+      font-size: 0.78rem;
+      line-height: 1.45;
       color: #94a3b8;
       background: #0b101b;
-      padding: 10px;
+      padding: 9px 10px;
       border-radius: 8px;
       border: 1px solid #1e293b;
     }
     .control { display: flex; flex-direction: column; gap: 4px; }
-    .control label { font-size: 0.85rem; display: flex; justify-content: space-between; }
+    .control label { font-size: 0.83rem; display: flex; justify-content: space-between; }
     input[type="range"] { width: 100%; cursor: pointer; }
     .row { display: flex; gap: 8px; }
     button {
       flex: 1;
-      padding: 8px 10px;
+      padding: 7px 9px;
       border: 1px solid #334155;
       border-radius: 6px;
       background: #1e293b;
       color: #f8fafc;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       cursor: pointer;
     }
     button:hover { background: #334155; }
-    .mode-group {
+    .mode-group, .orbit-box {
       display: flex;
       flex-direction: column;
       gap: 6px;
@@ -58,11 +58,15 @@
       border-radius: 8px;
       border: 1px solid #1e293b;
     }
+    .orbit-box {
+      border-color: #0284c7;
+      background: #0b1628;
+    }
     .radio-row {
       display: flex;
       align-items: center;
       gap: 8px;
-      font-size: 0.84rem;
+      font-size: 0.82rem;
       cursor: pointer;
     }
     main { flex: 1; position: relative; }
@@ -73,17 +77,21 @@
   <aside>
     <h1>空間のゆがみ操作</h1>
     <div class="guide">
-      ・左クリック：選択中の対象を配置<br>
+      ・左クリック：選択中のモードを実行<br>
       ・ドラッグ：天体 / ワームホール移動<br>
       ・右クリック：対象を削除<br>
-      ・粒子発射モード：ドラッグで発射
+      ・円軌道モード：クリック位置から自動公転
     </div>
 
     <div class="mode-group">
-      <span style="font-size: 0.8rem; color: #94a3b8;">左クリックの操作モード</span>
+      <span style="font-size: 0.78rem; color: #94a3b8;">左クリックの操作モード</span>
       <label class="radio-row">
         <input type="radio" name="toolMode" value="mass" checked />
         <span>天体（質量）を配置・移動</span>
+      </label>
+      <label class="radio-row">
+        <input type="radio" name="toolMode" value="orbit" />
+        <span style="color: #38bdf8; font-weight: 600;">円軌道自動発射モード</span>
       </label>
       <label class="radio-row">
         <input type="radio" name="toolMode" value="wormhole" />
@@ -91,8 +99,22 @@
       </label>
       <label class="radio-row">
         <input type="radio" name="toolMode" value="particle" />
-        <span style="color: #34d399;">テスト粒子発射モード</span>
+        <span style="color: #34d399;">手動ドラッグ発射モード</span>
       </label>
+    </div>
+
+    <div class="orbit-box">
+      <span style="font-size: 0.78rem; color: #7dd3fc; font-weight: 600;">円軌道発射アシスト</span>
+      <div class="row">
+        <button id="toggleDirBtn" style="border-color: #0369a1;">向き：反時計回り ↺</button>
+      </div>
+      <div class="control">
+        <label><span>指定軌道半径</span><span id="orbitRadiusVal">150px</span></label>
+        <input id="orbitRadiusRange" type="range" min="60" max="300" step="5" value="150" />
+      </div>
+      <button id="spawnFixedOrbitBtn" style="background: #0369a1; border-color: #0284c7; font-weight: 600;">
+        指定半径で円軌道発射
+      </button>
     </div>
 
     <div class="control">
@@ -142,22 +164,25 @@
     const massRange = document.getElementById("massRange");
     const scaleRange = document.getElementById("scaleRange");
     const gridRange = document.getElementById("gridRange");
+    const orbitRadiusRange = document.getElementById("orbitRadiusRange");
 
     const speedVal = document.getElementById("speedVal");
     const massVal = document.getElementById("massVal");
     const scaleVal = document.getElementById("scaleVal");
     const gridVal = document.getElementById("gridVal");
+    const orbitRadiusVal = document.getElementById("orbitRadiusVal");
+    const toggleDirBtn = document.getElementById("toggleDirBtn");
 
     let objects = [];
-    // ワームホール: { a: {x, y}, b: {x, y}, radius: 22 }
     let wormholes = [];
     let particles = [];
 
     let selectedObjIdx = null;
-    // draggingTarget: { type: 'mass', idx } または { type: 'wh', idx, end: 'a'|'b' }
     let draggingTarget = null;
     let dragStart = null;
     let dragCurrent = null;
+    let hoverPos = null;
+    let orbitClockwise = false; // false: 反時計回り, true: 時計回り
     let animTime = 0;
     const softening = 45;
 
@@ -182,6 +207,65 @@
       return Math.max(10, Math.sqrt(mass) * 0.35);
     }
 
+    // 指定位置(px, py)から最も近い天体を取得
+    function findNearestObject(px, py) {
+      if (objects.length === 0) return null;
+      let nearest = objects[0];
+      let minDist = Math.hypot(px - nearest.x, py - nearest.y);
+      for (let i = 1; i < objects.length; i++) {
+        const d = Math.hypot(px - objects[i].x, py - objects[i].y);
+        if (d < minDist) {
+          minDist = d;
+          nearest = objects[i];
+        }
+      }
+      return { obj: nearest, dist: minDist };
+    }
+
+    // 円軌道に必要な速度ベクトルを厳密計算
+    // updateParticles の加速度式: a = rx * (M * scale * 16) / (r^2 + eps^2)^1.25
+    // 向心力 a_c = |a| * r = (M * scale * 16 * r) / (r^2 + eps^2)^1.25 = v^2 / r
+    // よって v = r * sqrt((M * scale * 16) / (r^2 + eps^2)^1.25)
+    function computeCircularOrbitVelocity(obj, px, py) {
+      const rx = px - obj.x;
+      const ry = py - obj.y;
+      const r = Math.hypot(rx, ry);
+      const minR = radiusForMass(obj.mass) + 6;
+      if (r < minR) return null;
+
+      const scale = Number(scaleRange.value);
+      const eps = softening * 0.7;
+      const eps2 = eps * eps;
+      const accelFactor = (obj.mass * scale * 16) / Math.pow(r * r + eps2, 1.25);
+      const speed = r * Math.sqrt(accelFactor);
+
+      // 接線単位ベクトル（画面座標系はy軸下向き）
+      // 反時計回り: (ry / r, -rx / r), 時計回り: (-ry / r, rx / r)
+      const dirSign = orbitClockwise ? -1 : 1;
+      const tx = dirSign * (ry / r);
+      const ty = dirSign * (-rx / r);
+
+      return {
+        vx: tx * speed,
+        vy: ty * speed,
+        speed,
+        radius: r
+      };
+    }
+
+    function launchCircularParticle(obj, px, py) {
+      const orbit = computeCircularOrbitVelocity(obj, px, py);
+      if (!orbit) return;
+      particles.push({
+        x: px,
+        y: py,
+        vx: orbit.vx,
+        vy: orbit.vy,
+        cooldown: 0,
+        trail: [{ x: px, y: py }]
+      });
+    }
+
     function loadPreset(type) {
       const cx = canvas.width * 0.5;
       const cy = canvas.height * 0.5;
@@ -192,9 +276,11 @@
 
       if (type === "single") {
         objects.push({ x: cx, y: cy, mass: 2800, color: colorForMass(2800) });
+        selectedObjIdx = 0;
       } else if (type === "binary") {
         objects.push({ x: cx - 135, y: cy - 20, mass: 2400, color: colorForMass(2400) });
         objects.push({ x: cx + 135, y: cy + 20, mass: 1500, color: colorForMass(1500) });
+        selectedObjIdx = 0;
       } else if (type === "triangle") {
         const r = 140;
         const masses = [2200, 1800, 1800];
@@ -207,15 +293,15 @@
             color: colorForMass(masses[i])
           });
         }
+        selectedObjIdx = 0;
       } else if (type === "wormhole") {
-        // 中央に重い天体、その手前と奥にワームホールを配置
         objects.push({ x: cx, y: cy, mass: 2200, color: colorForMass(2200) });
+        selectedObjIdx = 0;
         wormholes.push({
           a: { x: cx - 180, y: cy - 60 },
           b: { x: cx + 180, y: cy + 60 },
           radius: 22
         });
-        // デモ用の光線を自動発射
         for (const offset of [-85, -60, -35]) {
           const y = cy + offset;
           particles.push({ x: 20, y, vx: 4.8, vy: 0, cooldown: 0, trail: [{ x: 20, y }] });
@@ -224,7 +310,6 @@
     }
 
     function pickTarget(x, y) {
-      // ワームホールを優先判定
       for (let i = wormholes.length - 1; i >= 0; i--) {
         const wh = wormholes[i];
         if (Math.hypot(x - wh.a.x, y - wh.a.y) <= wh.radius + 6) {
@@ -234,7 +319,6 @@
           return { type: "wh", idx: i, end: "b" };
         }
       }
-      // 天体を判定
       for (let i = objects.length - 1; i >= 0; i--) {
         const obj = objects[i];
         const r = radiusForMass(obj.mass);
@@ -268,6 +352,25 @@
       if (e.button !== 0) return;
 
       const mode = getToolMode();
+
+      if (mode === "orbit") {
+        // 天体自体をクリックした場合は、その天体を選択しつつ指定半径で発射
+        const hitObj = pickTarget(x, y);
+        if (hitObj && hitObj.type === "mass") {
+          selectedObjIdx = hitObj.idx;
+          const targetObj = objects[hitObj.idx];
+          const r = Number(orbitRadiusRange.value);
+          launchCircularParticle(targetObj, targetObj.x, targetObj.y - r);
+        } else {
+          // クリックした位置から最寄り天体の円軌道へ発射
+          const nearest = findNearestObject(x, y);
+          if (nearest) {
+            launchCircularParticle(nearest.obj, x, y);
+          }
+        }
+        return;
+      }
+
       if (mode === "particle") {
         dragStart = { x, y };
         dragCurrent = { x, y };
@@ -304,6 +407,7 @@
       const rect = canvas.getBoundingClientRect();
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
+      hoverPos = { x, y };
 
       if (getToolMode() === "particle" && dragStart) {
         dragCurrent = { x, y };
@@ -320,6 +424,10 @@
           wormholes[draggingTarget.idx][draggingTarget.end].y = clampedY;
         }
       }
+    });
+
+    canvas.addEventListener("mouseleave", () => {
+      hoverPos = null;
     });
 
     window.addEventListener("mouseup", (e) => {
@@ -342,6 +450,24 @@
         dragCurrent = null;
       }
       draggingTarget = null;
+    });
+
+    toggleDirBtn.addEventListener("click", () => {
+      orbitClockwise = !orbitClockwise;
+      toggleDirBtn.textContent = orbitClockwise ? "向き：時計回り ↻" : "向き：反時計回り ↺";
+    });
+
+    orbitRadiusRange.addEventListener("input", () => {
+      orbitRadiusVal.textContent = `${orbitRadiusRange.value}px`;
+    });
+
+    document.getElementById("spawnFixedOrbitBtn").addEventListener("click", () => {
+      if (objects.length === 0) return;
+      const targetObj = (selectedObjIdx !== null && objects[selectedObjIdx])
+        ? objects[selectedObjIdx]
+        : objects[0];
+      const r = Number(orbitRadiusRange.value);
+      launchCircularParticle(targetObj, targetObj.x, targetObj.y - r);
     });
 
     speedRange.addEventListener("input", () => {
@@ -387,7 +513,6 @@
       let dyTotal = 0;
       let strain = 0;
 
-      // 天体による空間の引き込み
       for (const obj of objects) {
         const rx = obj.x - x;
         const ry = obj.y - y;
@@ -401,7 +526,6 @@
         strain += (obj.mass * scale) / (dist2 + eps2 * 1.4);
       }
 
-      // ワームホールによる空間のねじれ・落ち込み
       for (const wh of wormholes) {
         const ends = [
           { pos: wh.a, swirlDir: 1 },
@@ -413,11 +537,9 @@
           const dist2 = rx * rx + ry * ry;
           const dist = Math.sqrt(dist2) + 1e-6;
 
-          // 喉（スロート）への吸い込み
           let pull = (1600 * scale * 20) / Math.pow(dist2 + 1200, 0.85);
           if (pull > dist * 0.65) pull = dist * 0.65;
 
-          // 空間のねじれ（回転成分）
           const swirl = item.swirlDir * (1200 * scale) / (dist2 + 1800) * 18;
           const tx = -ry / dist;
           const ty = rx / dist;
@@ -448,8 +570,8 @@
       const scale = Number(scaleRange.value);
       const eps2 = Math.pow(softening * 0.7, 2);
 
-      // 高速再生時も軌道の精度を保つためサブステップに分割
-      const subSteps = Math.max(1, Math.ceil(dt * 2));
+      // 精度をさらに高めるためサブステップ数を細分化（真円維持のため）
+      const subSteps = Math.max(4, Math.ceil(dt * 8));
       const stepDt = dt / subSteps;
 
       for (let s = 0; s < subSteps; s++) {
@@ -460,7 +582,6 @@
 
           let ax = 0, ay = 0, absorbed = false;
 
-          // 天体からの重力
           for (const obj of objects) {
             const rx = obj.x - p.x;
             const ry = obj.y - p.y;
@@ -473,7 +594,6 @@
           }
           if (absorbed) continue;
 
-          // ワームホールへの引き寄せと空間転移（ワープ）
           let warped = false;
           for (const wh of wormholes) {
             const ends = [
@@ -485,22 +605,18 @@
               const ry = pair.entry.y - p.y;
               const dist = Math.hypot(rx, ry);
 
-              // スロート（事象の地平）に到達したら反対側へワープ
               if (dist <= wh.radius * 0.85 && p.cooldown <= 0) {
                 const speed = Math.hypot(p.vx, p.vy) || 1;
                 const dirX = p.vx / speed;
                 const dirY = p.vy / speed;
 
-                // 出口の少し先へ転移
                 p.x = pair.exit.x + dirX * (wh.radius + 4);
                 p.y = pair.exit.y + dirY * (wh.radius + 4);
-                p.cooldown = 15; // 連続ワープ防止クールダウン
-                // ワープ直後の軌跡が画面を横切らないようリセット
+                p.cooldown = 15;
                 p.trail = [{ x: p.x, y: p.y }];
                 warped = true;
                 break;
               } else if (dist < 160) {
-                // ワームホール付近の弱い重力レンズ引き込み
                 const pull = (450 * scale) / Math.pow(dist * dist + 900, 1.15);
                 ax += rx * pull;
                 ay += ry * pull;
@@ -509,6 +625,7 @@
             if (warped) break;
           }
 
+          // リープフロッグ（シンプレクティックオイラー）法でエネルギー保存性を高め、円軌道のドリフトを抑制
           p.vx += ax * stepDt;
           p.vy += ay * stepDt;
           p.x += p.vx * stepDt;
@@ -516,7 +633,7 @@
 
           if (s === subSteps - 1) {
             p.trail.push({ x: p.x, y: p.y });
-            if (p.trail.length > 80) p.trail.shift();
+            if (p.trail.length > 140) p.trail.shift();
           }
 
           if (p.x >= -80 && p.x <= canvas.width + 80 && p.y >= -80 && p.y <= canvas.height + 80) {
@@ -529,7 +646,6 @@
 
     function drawWormholeEnd(pos, r, label, isEntry) {
       ctx.save();
-      // 外周の降着円盤・空間のゆがみリング
       const grad = ctx.createRadialGradient(pos.x, pos.y, r * 0.2, pos.x, pos.y, r * 1.9);
       if (isEntry) {
         grad.addColorStop(0, "#020617");
@@ -548,7 +664,6 @@
       ctx.arc(pos.x, pos.y, r * 1.9, 0, Math.PI * 2);
       ctx.fill();
 
-      // 回転する渦リング
       ctx.translate(pos.x, pos.y);
       ctx.rotate(isEntry ? animTime * 1.5 : -animTime * 1.5);
       ctx.strokeStyle = isEntry ? "#e879f9" : "#38bdf8";
@@ -559,7 +674,6 @@
       ctx.stroke();
       ctx.restore();
 
-      // 中心の暗い穴（スロート）
       ctx.fillStyle = "#030712";
       ctx.strokeStyle = isEntry ? "#c084fc" : "#7dd3fc";
       ctx.lineWidth = 2;
@@ -586,7 +700,6 @@
       const step = Number(gridRange.value);
       const subStep = Math.max(12, Math.floor(step / 2));
 
-      // 空間グリッド描画（横線）
       for (let y = 0; y <= canvas.height + step; y += step) {
         let prev = null;
         for (let x = 0; x <= canvas.width + subStep; x += subStep) {
@@ -604,7 +717,6 @@
         }
       }
 
-      // 空間グリッド描画（縦線）
       for (let x = 0; x <= canvas.width + step; x += step) {
         let prev = null;
         for (let y = 0; y <= canvas.height + subStep; y += subStep) {
@@ -622,7 +734,6 @@
         }
       }
 
-      // ワームホール間の高次元接続ライン（ワームホール・ブリッジ）
       wormholes.forEach((wh, idx) => {
         ctx.save();
         ctx.strokeStyle = "rgba(192, 132, 252, 0.28)";
@@ -638,7 +749,44 @@
         drawWormholeEnd(wh.b, wh.radius, `WH-${idx + 1}B`, false);
       });
 
-      // テスト粒子描画
+      // 円軌道自動発射モード時のホバープレビュー表示
+      if (getToolMode() === "orbit" && hoverPos && objects.length > 0) {
+        const nearest = findNearestObject(hoverPos.x, hoverPos.y);
+        if (nearest) {
+          const orbit = computeCircularOrbitVelocity(nearest.obj, hoverPos.x, hoverPos.y);
+          if (orbit) {
+            ctx.save();
+            // 予想円軌道リング
+            ctx.strokeStyle = "rgba(56, 189, 248, 0.45)";
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([6, 6]);
+            ctx.beginPath();
+            ctx.arc(nearest.obj.x, nearest.obj.y, orbit.radius, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // 発射点と初速ベクトル矢印
+            ctx.setLineDash([]);
+            ctx.fillStyle = "#38bdf8";
+            ctx.beginPath();
+            ctx.arc(hoverPos.x, hoverPos.y, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = "#7dd3fc";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(hoverPos.x, hoverPos.y);
+            ctx.lineTo(hoverPos.x + orbit.vx * 10, hoverPos.y + orbit.vy * 10);
+            ctx.stroke();
+
+            ctx.fillStyle = "#7dd3fc";
+            ctx.font = "11px sans-serif";
+            ctx.textAlign = "left";
+            ctx.fillText(`r=${Math.round(orbit.radius)}px  v=${orbit.speed.toFixed(2)}`, hoverPos.x + 10, hoverPos.y - 8);
+            ctx.restore();
+          }
+        }
+      }
+
       for (const p of particles) {
         if (p.trail.length >= 2) {
           ctx.strokeStyle = "#34d399";
@@ -656,7 +804,6 @@
         ctx.fill();
       }
 
-      // 粒子発射ドラッグガイド
       if (dragStart && dragCurrent) {
         const vx = (dragStart.x - dragCurrent.x) * 0.08;
         const vy = (dragStart.y - dragCurrent.y) * 0.08;
@@ -672,7 +819,6 @@
         ctx.stroke();
       }
 
-      // 天体描画
       const scale = Number(scaleRange.value);
       objects.forEach((obj, idx) => {
         const r = radiusForMass(obj.mass);
@@ -704,7 +850,7 @@
     }
 
     resize();
-    loadPreset("binary");
+    loadPreset("single");
     requestAnimationFrame(render);
   </script>
 </body>
