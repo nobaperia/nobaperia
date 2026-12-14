@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>空間のゆがみシミュレーター（惑星軌道・数字キー切替・Enter発射対応）</title>
+  <title>空間のゆがみシミュレーター ver1.4.2</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -15,7 +15,7 @@
       overflow: hidden;
     }
     aside {
-      width: 330px;
+      width: 335px;
       padding: 12px 14px;
       background: #111827;
       border-right: 1px solid #1f2937;
@@ -24,7 +24,20 @@
       gap: 9px;
       overflow-y: auto;
     }
+    .title-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+    }
     h1 { font-size: 1.02rem; }
+    .ver-badge {
+      font-size: 0.72rem;
+      color: #7dd3fc;
+      background: #0b1628;
+      border: 1px solid #0369a1;
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
     .guide {
       font-size: 0.75rem;
       line-height: 1.45;
@@ -48,7 +61,32 @@
       border-radius: 4px;
     }
     .control { display: flex; flex-direction: column; gap: 3px; }
-    .control label { font-size: 0.81rem; display: flex; justify-content: space-between; }
+    .control label { font-size: 0.81rem; display: flex; justify-content: space-between; align-items: center; }
+    .speed-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.81rem;
+    }
+    .speed-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    input[type="number"] {
+      width: 72px;
+      padding: 2px 6px;
+      border: 1px solid #334155;
+      border-radius: 4px;
+      background: #0b101b;
+      color: #f8fafc;
+      font-size: 0.8rem;
+      text-align: right;
+    }
+    input[type="number"]:focus {
+      outline: none;
+      border-color: #38bdf8;
+    }
     input[type="range"] { width: 100%; cursor: pointer; }
     .row { display: flex; gap: 6px; }
     button {
@@ -104,7 +142,10 @@
 </head>
 <body>
   <aside>
-    <h1>空間のゆがみ操作</h1>
+    <div class="title-row">
+      <h1>空間のゆがみ操作</h1>
+      <span class="ver-badge">ver1.4.2</span>
+    </div>
     <div class="guide">
       ・キー <b>1〜9</b>：モード切替 ／ <b>Enter</b>：粒子発射<br>
       ・左クリック：選択中のモードを実行<br>
@@ -187,8 +228,14 @@
     </div>
 
     <div class="control">
-      <label><span>シミュレーション速度</span><span id="speedVal">1.0x</span></label>
-      <input id="speedRange" type="range" min="0.0" max="3.0" step="0.1" value="1.0" />
+      <div class="speed-header">
+        <span>シミュレーション速度</span>
+        <div class="speed-input-wrap">
+          <input id="speedInput" type="number" min="0" max="2" step="0.05" value="1.00" aria-label="シミュレーション速度の数値入力" />
+          <span style="font-size: 0.78rem; color: #94a3b8;">x</span>
+        </div>
+      </div>
+      <input id="speedRange" type="range" min="0" max="2" step="0.05" value="1.00" />
     </div>
 
     <div class="control">
@@ -237,13 +284,13 @@
 
     const zoomRange = document.getElementById("zoomRange");
     const speedRange = document.getElementById("speedRange");
+    const speedInput = document.getElementById("speedInput");
     const massRange = document.getElementById("massRange");
     const scaleRange = document.getElementById("scaleRange");
     const gridRange = document.getElementById("gridRange");
     const orbitRadiusRange = document.getElementById("orbitRadiusRange");
 
     const zoomVal = document.getElementById("zoomVal");
-    const speedVal = document.getElementById("speedVal");
     const massVal = document.getElementById("massVal");
     const scaleVal = document.getElementById("scaleVal");
     const gridVal = document.getElementById("gridVal");
@@ -252,8 +299,31 @@
     const hudText = document.getElementById("hudText");
 
     const WORLD_HALF = 2000;
+    const SPEED_MIN = 0;
+    const SPEED_MAX = 2;
+    // 旧 0.3 を新 1.00x とするため、内部物理ステップ係数に 0.3 を掛ける
+    const LEGACY_SPEED_FACTOR = 0.3;
 
-    // 1〜9 キーに対応する操作モード順
+    // 現在の表示速度（0.00 〜 2.00）
+    let simSpeed = 1.00;
+
+    function clampSpeed(val) {
+      if (!Number.isFinite(val)) return simSpeed;
+      return Math.max(SPEED_MIN, Math.min(SPEED_MAX, val));
+    }
+
+    function setSimSpeed(newVal, { formatInput = false } = {}) {
+      simSpeed = clampSpeed(newVal);
+      speedRange.value = simSpeed.toFixed(2);
+      if (formatInput || document.activeElement !== speedInput) {
+        speedInput.value = simSpeed.toFixed(2);
+      }
+    }
+
+    function getEffectiveDt() {
+      return simSpeed * LEGACY_SPEED_FACTOR;
+    }
+
     const MODE_KEYS = [
       "planet",     // 1
       "mass",       // 2
@@ -271,7 +341,6 @@
     let panLastScreen = null;
     let spacePressed = false;
 
-    // objects: { x, y, vx, vy, mass, type, color, spinOffset, trail }
     let objects = [];
     let wormholes = [];
     let particles = [];
@@ -311,7 +380,7 @@
     function updateZoomUI() {
       zoomRange.value = cam.zoom.toFixed(2);
       zoomVal.textContent = `${cam.zoom.toFixed(2)}x`;
-      hudText.textContent = `Zoom: ${cam.zoom.toFixed(2)}x | Center: (${Math.round(cam.x)}, ${Math.round(cam.y)}) | Field: ${WORLD_HALF * 2} × ${WORLD_HALF * 2}`;
+      hudText.textContent = `Zoom: ${cam.zoom.toFixed(2)}x | Speed: ${simSpeed.toFixed(2)}x | Field: ${WORLD_HALF * 2} × ${WORLD_HALF * 2}`;
     }
 
     function colorForMass(mass, type = "star") {
@@ -403,7 +472,6 @@
       });
     }
 
-    // Enterキー押下時：いつでもテスト粒子を発射
     function triggerEnterParticle() {
       const mode = getToolMode();
 
@@ -415,7 +483,6 @@
             return;
           }
         }
-        // カーソル位置から発射（最寄り引力天体があれば接線方向、なければ右向き）
         const nearest = findNearestAttractor(hoverWorld.x, hoverWorld.y);
         if (nearest) {
           const orbit = computeCircularOrbitVelocity(nearest.obj, hoverWorld.x, hoverWorld.y);
@@ -442,7 +509,6 @@
         return;
       }
 
-      // カーソルがキャンバス外にある場合は選択中または最寄りの引力天体の指定半径から発射
       const attractors = objects.filter((o) => o.type !== "wh" && o.type !== "planet");
       if (attractors.length > 0) {
         const targetObj = (selectedObjIdx !== null && objects[selectedObjIdx] && objects[selectedObjIdx].type !== "wh" && objects[selectedObjIdx].type !== "planet")
@@ -580,7 +646,6 @@
       return null;
     }
 
-    // キーボード操作（数字キー 1〜9 でモード切替、Enter で粒子発射、Space でパン）
     window.addEventListener("keydown", (e) => {
       const tag = document.activeElement && document.activeElement.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
@@ -703,13 +768,11 @@
           if (objType === "planet") {
             const nearest = findNearestAttractor(wPos.x, wPos.y);
             if (nearest) {
-              const tempObj = { x: wPos.x, y: wPos.y, mass, type: "planet" };
               const orb = computeCircularOrbitVelocity(nearest.obj, wPos.x, wPos.y);
               if (orb) {
                 vx = orb.vx;
                 vy = orb.vy;
               }
-              void tempObj;
             }
           }
 
@@ -811,6 +874,34 @@
       draggingTarget = null;
     });
 
+    // シミュレーション速度：スライダー＆数値入力の同期
+    speedRange.addEventListener("input", () => {
+      setSimSpeed(Number(speedRange.value), { formatInput: true });
+      updateZoomUI();
+    });
+
+    speedInput.addEventListener("input", () => {
+      if (speedInput.value === "" || speedInput.value === "-" || speedInput.value === ".") return;
+      const parsed = Number(speedInput.value);
+      if (!Number.isNaN(parsed)) {
+        simSpeed = clampSpeed(parsed);
+        speedRange.value = simSpeed.toFixed(2);
+        updateZoomUI();
+      }
+    });
+
+    speedInput.addEventListener("change", () => {
+      const parsed = Number(speedInput.value);
+      setSimSpeed(Number.isNaN(parsed) ? simSpeed : parsed, { formatInput: true });
+      updateZoomUI();
+    });
+
+    speedInput.addEventListener("blur", () => {
+      const parsed = Number(speedInput.value);
+      setSimSpeed(Number.isNaN(parsed) ? simSpeed : parsed, { formatInput: true });
+      updateZoomUI();
+    });
+
     zoomRange.addEventListener("input", () => {
       cam.zoom = Number(zoomRange.value);
       updateZoomUI();
@@ -842,9 +933,6 @@
       launchCircularParticle(targetObj, targetObj.x, targetObj.y - r);
     });
 
-    speedRange.addEventListener("input", () => {
-      speedVal.textContent = `${Number(speedRange.value).toFixed(1)}x`;
-    });
     massRange.addEventListener("input", () => {
       massVal.textContent = massRange.value;
       if (selectedObjIdx !== null && objects[selectedObjIdx]) {
@@ -958,14 +1046,13 @@
       return `rgb(${r}, ${g}, ${b})`;
     }
 
-    // 惑星の軌道移動と他天体からの重力計算
     function updatePlanets(dt) {
       if (dt <= 0) return;
 
       const scale = Number(scaleRange.value);
       const eps = softening * 0.6;
       const eps2 = eps * eps;
-      const subSteps = Math.max(4, Math.ceil(dt * 8));
+      const subSteps = Math.max(4, Math.ceil(dt * 24));
       const stepDt = dt / subSteps;
 
       for (let s = 0; s < subSteps; s++) {
@@ -976,7 +1063,6 @@
             surviving.push(obj);
             continue;
           }
-          // ドラッグ中の惑星は手動か優先
           if (draggingTarget && draggingTarget.type === "mass" && objects[draggingTarget.idx] === obj) {
             surviving.push(obj);
             continue;
@@ -1026,7 +1112,6 @@
           surviving.push(obj);
         }
 
-        // 吸収された惑星のインデックス整合性を保つ
         if (surviving.length !== objects.length) {
           objects = surviving;
           if (selectedObjIdx !== null && selectedObjIdx >= objects.length) {
@@ -1040,7 +1125,7 @@
       if (dt <= 0) return;
 
       const scale = Number(scaleRange.value);
-      const subSteps = Math.max(4, Math.ceil(dt * 8));
+      const subSteps = Math.max(4, Math.ceil(dt * 24));
       const stepDt = dt / subSteps;
 
       for (let s = 0; s < subSteps; s++) {
@@ -1331,7 +1416,6 @@
       }
 
       if (obj.type === "planet") {
-        // 惑星が粒子のように描く軌道（trail）
         if (obj.trail && obj.trail.length >= 2) {
           ctx.save();
           ctx.strokeStyle = "rgba(74, 222, 128, 0.65)";
@@ -1367,7 +1451,6 @@
         return;
       }
 
-      // 通常の恒星
       const haloR = r + Math.min(90, obj.mass * 0.02 * scale);
       ctx.save();
       ctx.setLineDash([4, 4]);
@@ -1392,14 +1475,14 @@
     }
 
     function render() {
-      const speed = Number(speedRange.value);
-      animTime += 0.02 * speed;
+      const effectiveDt = getEffectiveDt();
+      animTime += 0.067 * simSpeed;
 
       ctx.fillStyle = "#060911";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      updatePlanets(speed);
-      updateParticles(speed);
+      updatePlanets(effectiveDt);
+      updateParticles(effectiveDt);
 
       ctx.save();
       ctx.translate(canvas.width * 0.5, canvas.height * 0.5);
@@ -1548,6 +1631,7 @@
     }
 
     resize();
+    setSimSpeed(1.00, { formatInput: true });
     loadPreset("solar");
     requestAnimationFrame(render);
   </script>
