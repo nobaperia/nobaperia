@@ -9,6 +9,7 @@
       --bg-top: #f8fafc;
       --bg-bottom: #eef2f7;
       --card-bg: #ffffff;
+      --surface-sub: #f1f5f9;
       --text-main: #0f172a;
       --text-sub: #475569;
       --text-muted: #64748b;
@@ -16,6 +17,9 @@
       --accent-soft: rgba(37, 99, 235, 0.1);
       --border-color: #e2e8f0;
       --shadow-hover: 0 10px 24px -6px rgba(15, 23, 42, 0.08), 0 4px 10px -4px rgba(15, 23, 42, 0.04);
+      --ok-color: #15803d;
+      --warn-color: #c2410c;
+      --danger-color: #b91c1c;
     }
 
     @media (prefers-color-scheme: dark) {
@@ -23,6 +27,7 @@
         --bg-top: #0b1120;
         --bg-bottom: #0f172a;
         --card-bg: #1e293b;
+        --surface-sub: #0f172a;
         --text-main: #f8fafc;
         --text-sub: #cbd5e1;
         --text-muted: #94a3b8;
@@ -30,6 +35,9 @@
         --accent-soft: rgba(96, 165, 250, 0.14);
         --border-color: #334155;
         --shadow-hover: 0 12px 24px -6px rgba(0, 0, 0, 0.45);
+        --ok-color: #4ade80;
+        --warn-color: #fb923c;
+        --danger-color: #f87171;
       }
     }
 
@@ -46,17 +54,17 @@
       color: var(--text-main);
       line-height: 1.6;
       min-height: 100vh;
-      padding: 56px 20px;
+      padding: 48px 20px;
       -webkit-font-smoothing: antialiased;
     }
 
     .container {
-      max-width: 720px;
+      max-width: 820px;
       margin: 0 auto;
     }
 
     header {
-      margin-bottom: 36px;
+      margin-bottom: 32px;
       padding-bottom: 20px;
       border-bottom: 1px solid var(--border-color);
     }
@@ -85,6 +93,15 @@
     .subtitle {
       font-size: 0.98rem;
       color: var(--text-sub);
+    }
+
+    .section-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
 
     .link-list {
@@ -156,6 +173,321 @@
       transform: translateX(4px);
     }
 
+    /* ミニゲームセクション */
+    .game-section {
+      margin-top: 44px;
+      padding-top: 32px;
+      border-top: 1px solid var(--border-color);
+    }
+
+    .game-card {
+      background-color: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+    }
+
+    .game-grid {
+      display: grid;
+      grid-template-columns: 1fr 260px;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 740px) {
+      .game-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background-color: var(--surface-sub);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+
+    .panel:last-child {
+      margin-bottom: 0;
+    }
+
+    .panel-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .settings-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .field {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    select {
+      background-color: var(--card-bg);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      border-radius: 7px;
+      padding: 4px 8px;
+      font-size: 0.85rem;
+    }
+
+    .variety-desc {
+      font-size: 0.82rem;
+      color: var(--text-sub);
+      line-height: 1.5;
+    }
+
+    .meter-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    .cook-readout {
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .time-readout {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--danger-color);
+    }
+
+    .stats-readout {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .gauge-wrap {
+      position: relative;
+      height: 34px;
+      background-color: #cbd5e1;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--border-color);
+      margin-bottom: 4px;
+    }
+
+    .gauge-ideal {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background-color: rgba(34, 197, 94, 0.45);
+      border-left: 2px solid #15803d;
+      border-right: 2px solid #15803d;
+      z-index: 2;
+    }
+
+    .gauge-min-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 15%;
+      width: 0;
+      border-left: 2px dashed #475569;
+      z-index: 3;
+    }
+
+    .gauge-fill {
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      left: 0;
+      width: 0%;
+      background-color: #f97316;
+      transition: width 0.04s linear;
+      z-index: 1;
+    }
+
+    .gauge-fill.over {
+      background-color: #ef4444;
+    }
+
+    .gauge-cursor {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0%;
+      width: 2px;
+      background-color: #0f172a;
+      z-index: 4;
+    }
+
+    .gauge-scale {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .status-msg {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--ok-color);
+      min-height: 1.4em;
+    }
+
+    .heat-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .heat-readout {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--warn-color);
+    }
+
+    .heat-bar-wrap {
+      position: relative;
+      height: 22px;
+      background-color: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border-color);
+    }
+
+    .heat-fill {
+      height: 100%;
+      width: 50%;
+      background: linear-gradient(90deg, #f59e0b, #ef4444);
+      transition: width 0.04s linear;
+    }
+
+    .event-box {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--danger-color);
+      min-height: 1.4em;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .btn {
+      border: 1px solid var(--border-color);
+      border-radius: 9px;
+      padding: 9px 14px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s ease, transform 0.1s ease;
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-start {
+      background-color: #16a34a;
+      border-color: #16a34a;
+      color: #ffffff;
+    }
+
+    .btn-pull {
+      background-color: #ea580c;
+      border-color: #ea580c;
+      color: #ffffff;
+    }
+
+    .btn-sub {
+      background-color: var(--card-bg);
+      color: var(--text-main);
+    }
+
+    .touch-heat-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .touch-heat-row .btn {
+      flex: 1;
+      padding: 8px 10px;
+      font-size: 0.82rem;
+    }
+
+    /* ランキング */
+    .rank-panel {
+      background-color: var(--surface-sub);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .rank-note {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      line-height: 1.45;
+    }
+
+    .rank-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+      margin-bottom: 10px;
+    }
+
+    .rank-table th,
+    .rank-table td {
+      padding: 5px 4px;
+      border-bottom: 1px solid var(--border-color);
+      text-align: left;
+    }
+
+    .rank-table th {
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .rank-table td.num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+    }
+
+    .rank-empty {
+      text-align: center;
+      color: var(--text-muted);
+      padding: 16px 0;
+      font-size: 0.8rem;
+    }
+
     footer {
       margin-top: 56px;
       padding-top: 20px;
@@ -180,8 +512,8 @@
         <li class="link-card" data-category="project">
           <a href="./twicedeathman/">
             <div class="link-body">
-              <span class="link-title">twicedeathman</span>
-              <span class="link-desc">プロジェクト・ページの概要をここに記載</span>
+              <span class="link-title">2回死んだ男公式ホームページ</span>
+              <span class="link-desc">文化祭映画</span>
               <span class="link-path">./twicedeathman/</span>
             </div>
             <span class="arrow" aria-hidden="true">→</span>
@@ -190,8 +522,8 @@
         <li class="link-card" data-category="project">
           <a href="./yugami/">
             <div class="link-body">
-              <span class="link-title">yugami</span>
-              <span class="link-desc">プロジェクト・ページの概要をここに記載</span>
+              <span class="link-title">歪みシュミレーター</span>
+              <span class="link-desc">空間のゆがみを可視化して遊べます</span>
               <span class="link-path">./yugami/</span>
             </div>
             <span class="arrow" aria-hidden="true">→</span>
@@ -200,19 +532,641 @@
         <li class="link-card" data-category="project">
           <a href="./DDTCT/">
             <div class="link-body">
-              <span class="link-title">DDTCT</span>
-              <span class="link-desc">プロジェクト・ページの概要をここに記載</span>
+              <span class="link-title">DDTCT変換サイト</span>
+              <span class="link-desc">電卓で使うことを前提に覚えやすく作った自作の文字コードへの変換と復号ができます。</span>
               <span class="link-path">./DDTCT/</span>
             </div>
             <span class="arrow" aria-hidden="true">→</span>
           </a>
         </li>
       </ul>
+
+      <!-- ミニゲーム: 連続焼き芋・焼きじゃがマスター -->
+      <section class="game-section" aria-labelledby="gameHeading">
+        <h2 class="section-title" id="gameHeading">🍠 連続焼き芋・焼きじゃがマスター 🔥</h2>
+        <div class="game-card">
+          <div class="game-grid">
+            <div>
+              <!-- 1. 設定 -->
+              <div class="panel">
+                <div class="panel-label">1. 品種・難易度・制限時間</div>
+                <div class="settings-row">
+                  <label class="field">品種:
+                    <select id="varietySelect"></select>
+                  </label>
+                  <label class="field">難易度:
+                    <select id="difficultySelect"></select>
+                  </label>
+                  <label class="field">制限:
+                    <select id="timeSelect">
+                      <option value="30">30秒</option>
+                      <option value="45" selected>45秒</option>
+                      <option value="60">60秒</option>
+                    </select>
+                  </label>
+                </div>
+                <p class="variety-desc" id="varietyDesc"></p>
+              </div>
+
+              <!-- 2. 焼き具合モニター -->
+              <div class="panel">
+                <div class="panel-label">2. 焼き具合モニター（リアルタイム）</div>
+                <div class="meter-top">
+                  <span class="cook-readout" id="cookReadout">焼き具合: 0.0 / 100</span>
+                  <span class="time-readout" id="timeReadout">残り時間: 45.0秒</span>
+                </div>
+                <div class="stats-readout" id="statsReadout">有効本数: 0本 ｜ 焼き点合計: 0点 ｜ 総合スコア: 0点</div>
+
+                <div class="gauge-wrap">
+                  <div class="gauge-fill" id="gaugeFill"></div>
+                  <div class="gauge-ideal" id="gaugeIdeal"></div>
+                  <div class="gauge-min-line" title="有効ライン (15)"></div>
+                  <div class="gauge-cursor" id="gaugeCursor"></div>
+                </div>
+                <div class="gauge-scale">
+                  <span>0</span>
+                  <span>15(有効ライン)</span>
+                  <span id="idealLabel">理想 --</span>
+                  <span>100(焦げ)</span>
+                </div>
+                <div class="status-msg" id="statusMsg">Enter で開始 ／ ← → で火力調整 ／ Space で取り出し（焼き具合15以上で有効）</div>
+              </div>
+
+              <!-- 3. アナログ火力コントロール -->
+              <div class="panel">
+                <div class="panel-label">3. アナログ火力コントロール（← 弱める ／ → 強める）</div>
+                <div class="heat-header">
+                  <span class="heat-readout" id="heatReadout">アナログ火力: 50.0%</span>
+                </div>
+                <div class="heat-bar-wrap">
+                  <div class="heat-fill" id="heatFill"></div>
+                </div>
+                <div class="touch-heat-row">
+                  <button type="button" class="btn btn-sub" id="heatDownBtn">◀ 火力を弱める (←)</button>
+                  <button type="button" class="btn btn-sub" id="heatUpBtn">火力を強める (→) ▶</button>
+                </div>
+              </div>
+
+              <!-- 4. ランダムイベント -->
+              <div class="panel">
+                <div class="panel-label">4. ランダムイベント</div>
+                <div class="event-box" id="eventBox">ランダムイベント：まだ発生していません</div>
+              </div>
+
+              <div class="controls-row">
+                <button type="button" class="btn btn-start" id="startBtn">🔥 焼き始める [Enter]</button>
+                <button type="button" class="btn btn-pull" id="pullBtn" disabled>🥢 取り出す [Space]</button>
+                <button type="button" class="btn btn-sub" id="resetBtn">リセット</button>
+              </div>
+            </div>
+
+            <!-- ランキング -->
+            <aside class="rank-panel">
+              <div class="panel-label">🏆 本数＋点数 ランキング</div>
+              <p class="rank-note">
+                総合スコア = 焼き点合計 + (有効本数 × 15点)<br>
+                ※ 焼き具合 15 未満の取り出しは0点・対象外
+              </p>
+              <table class="rank-table">
+                <thead>
+                  <tr>
+                    <th>順位</th>
+                    <th>総合点</th>
+                    <th>本数</th>
+                    <th>品種/秒</th>
+                  </tr>
+                </thead>
+                <tbody id="rankBody"></tbody>
+              </table>
+              <button type="button" class="btn btn-sub" id="clearRankBtn" style="width:100%; font-size:0.78rem; padding:6px;">ランキング初期化</button>
+            </aside>
+          </div>
+        </div>
+      </section>
     </main>
 
     <footer>
       <p>&copy; nobaperia</p>
     </footer>
   </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "nobaperia_yakiimo_ranking_v1";
+
+      const VARIETIES = {
+        "べにはるか": {
+          kind: "サツマイモ（ねっとり系）",
+          ideal_min: 86.0,
+          ideal_max: 92.0,
+          cook_rate: 4.30,
+          burn_sensitivity: 1.35,
+          desc: "甘みが強くねっとり食感。理想幅が狭くシビア。"
+        },
+        "安納芋": {
+          kind: "サツマイモ（蜜系・超焦げやすい）",
+          ideal_min: 88.0,
+          ideal_max: 94.0,
+          cook_rate: 4.70,
+          burn_sensitivity: 1.65,
+          desc: "蜜があふれやすく、理想を超えると一気に炭化。"
+        },
+        "メイクイーン": {
+          kind: "ジャガイモ（しっとり系）",
+          ideal_min: 78.0,
+          ideal_max: 84.5,
+          cook_rate: 4.00,
+          burn_sensitivity: 1.25,
+          desc: "比較的早く火が通る。素早い判断と火力制御が必須。"
+        },
+        "男爵": {
+          kind: "ジャガイモ（ホクホク系・急上昇注意）",
+          ideal_min: 80.0,
+          ideal_max: 86.5,
+          cook_rate: 4.50,
+          burn_sensitivity: 1.45,
+          desc: "火が入りやすく一気に進む。強火の放置は厳禁。"
+        },
+        "とうや": {
+          kind: "ジャガイモ（めちゃむず・シビア＆焦げやすい）",
+          ideal_min: 81.0,
+          ideal_max: 86.0,
+          cook_rate: 5.30,
+          burn_sensitivity: 1.85,
+          desc: "【めちゃむず】理想帯が狭く焼き進みも速い。焦げやすさも高め。"
+        }
+      };
+
+      const DIFFICULTIES = {
+        "かんたん": { zone_shrink: 1.6, speed_mult: 1.15, burn_mult: 1.50, event_interval: [1.9, 3.3], jitter: 0.20, carryover: 1.3 },
+        "ふつう":   { zone_shrink: 2.0, speed_mult: 1.28, burn_mult: 1.65, event_interval: [1.6, 2.9], jitter: 0.24, carryover: 1.6 },
+        "むずかしい": { zone_shrink: 2.4, speed_mult: 1.42, burn_mult: 1.80, event_interval: [1.4, 2.5], jitter: 0.28, carryover: 1.9 },
+        "職人技":   { zone_shrink: 2.8, speed_mult: 1.56, burn_mult: 1.95, event_interval: [1.15, 2.2], jitter: 0.34, carryover: 2.2 }
+      };
+
+      const BONUS_PER_POTATO = 15;
+      const MIN_COOK_TO_COUNT = 15.0;
+      const PULL_COOLDOWN_SEC = 0.6;
+      const NUCLEAR_EVENT_PROB = 0.025 * 1.5; // 3.75%
+      const TICK_MS = 50;
+
+      // DOM
+      const varietySelect = document.getElementById("varietySelect");
+      const difficultySelect = document.getElementById("difficultySelect");
+      const timeSelect = document.getElementById("timeSelect");
+      const varietyDesc = document.getElementById("varietyDesc");
+      const cookReadout = document.getElementById("cookReadout");
+      const timeReadout = document.getElementById("timeReadout");
+      const statsReadout = document.getElementById("statsReadout");
+      const gaugeFill = document.getElementById("gaugeFill");
+      const gaugeIdeal = document.getElementById("gaugeIdeal");
+      const gaugeCursor = document.getElementById("gaugeCursor");
+      const idealLabel = document.getElementById("idealLabel");
+      const statusMsg = document.getElementById("statusMsg");
+      const heatReadout = document.getElementById("heatReadout");
+      const heatFill = document.getElementById("heatFill");
+      const eventBox = document.getElementById("eventBox");
+      const startBtn = document.getElementById("startBtn");
+      const pullBtn = document.getElementById("pullBtn");
+      const resetBtn = document.getElementById("resetBtn");
+      const heatDownBtn = document.getElementById("heatDownBtn");
+      const heatUpBtn = document.getElementById("heatUpBtn");
+      const rankBody = document.getElementById("rankBody");
+      const clearRankBtn = document.getElementById("clearRankBtn");
+
+      // セレクト初期化
+      Object.keys(VARIETIES).forEach((name) => {
+        const opt = document.createElement("option");
+        opt.value = name;
+        opt.textContent = name;
+        if (name === "とうや") opt.selected = true;
+        varietySelect.appendChild(opt);
+      });
+
+      Object.keys(DIFFICULTIES).forEach((name) => {
+        const opt = document.createElement("option");
+        opt.value = name;
+        opt.textContent = name;
+        if (name === "職人技") opt.selected = true;
+        difficultySelect.appendChild(opt);
+      });
+
+      // 状態
+      let running = false;
+      let timerId = null;
+      let timeLimit = 45;
+      let remainingSec = 45.0;
+      let cookLevel = 0.0;
+      let analogHeat = 50.0;
+      let keyLeftHeld = false;
+      let keyRightHeld = false;
+      let spaceHandled = false;
+      let pullCooldown = 0.0;
+
+      let bakedCount = 0;
+      let totalCookPoints = 0;
+      let totalScore = 0;
+      let potatoNumber = 1;
+
+      let eventTimer = 0.0;
+      let eventHeatMult = 1.0;
+      let eventBurnExtra = 1.0;
+      let eventCookDeltaPerSec = 0.0;
+      let eventGaugeSpeedMult = 1.0;
+      let nextEventIn = 2.0;
+
+      function randUniform(min, max) {
+        return min + Math.random() * (max - min);
+      }
+
+      function getIdealRange() {
+        const v = VARIETIES[varietySelect.value];
+        const d = DIFFICULTIES[difficultySelect.value];
+        const low = Math.min(91.0, v.ideal_min + d.zone_shrink);
+        const high = Math.max(low + 1.5, v.ideal_max - d.zone_shrink);
+        return [low, high];
+      }
+
+      function updateSelectionView() {
+        const v = VARIETIES[varietySelect.value];
+        const [low, high] = getIdealRange();
+        timeLimit = parseInt(timeSelect.value, 10);
+        if (!running) {
+          remainingSec = timeLimit;
+          timeReadout.textContent = `残り時間: ${remainingSec.toFixed(1)}秒`;
+        }
+        varietyDesc.textContent = `${v.kind} ／ 難易度: ${difficultySelect.value} ／ 制限: ${timeLimit}秒 — ${v.desc}（理想: ${low.toFixed(1)}〜${high.toFixed(1)}）`;
+        gaugeIdeal.style.left = `${low}%`;
+        gaugeIdeal.style.width = `${high - low}%`;
+        idealLabel.textContent = `理想 ${low.toFixed(1)}-${high.toFixed(1)}`;
+        drawMeters();
+      }
+
+      function updateStatsText() {
+        totalScore = totalCookPoints + bakedCount * BONUS_PER_POTATO;
+        statsReadout.textContent = `有効本数: ${bakedCount}本 ｜ 焼き点合計: ${totalCookPoints}点 ｜ 総合スコア: ${totalScore}点`;
+      }
+
+      function drawMeters() {
+        const [, high] = getIdealRange();
+        const pct = Math.max(0, Math.min(100, cookLevel));
+        gaugeFill.style.width = `${pct}%`;
+        gaugeFill.classList.toggle("over", cookLevel > high);
+        gaugeCursor.style.left = `${pct}%`;
+
+        const heatPct = Math.max(0, Math.min(100, analogHeat));
+        heatFill.style.width = `${heatPct}%`;
+        heatReadout.textContent = `アナログ火力: ${analogHeat.toFixed(1)}%`;
+      }
+
+      function startGame() {
+        if (running) return;
+        resetGame();
+        running = true;
+        startBtn.disabled = true;
+        pullBtn.disabled = false;
+        statusMsg.style.color = "var(--ok-color)";
+        statusMsg.textContent = "スタート！← / → で火力調整、理想ゾーンで Space 取り出し！";
+        timerId = window.setInterval(tick, TICK_MS);
+      }
+
+      function resetGame() {
+        if (timerId !== null) {
+          clearInterval(timerId);
+          timerId = null;
+        }
+        running = false;
+        keyLeftHeld = false;
+        keyRightHeld = false;
+        spaceHandled = false;
+        pullCooldown = 0.0;
+
+        timeLimit = parseInt(timeSelect.value, 10);
+        remainingSec = timeLimit;
+        cookLevel = 0.0;
+        analogHeat = 50.0;
+        bakedCount = 0;
+        totalCookPoints = 0;
+        totalScore = 0;
+        potatoNumber = 1;
+
+        eventTimer = 0.0;
+        eventHeatMult = 1.0;
+        eventBurnExtra = 1.0;
+        eventCookDeltaPerSec = 0.0;
+        eventGaugeSpeedMult = 1.0;
+        const d = DIFFICULTIES[difficultySelect.value];
+        nextEventIn = randUniform(d.event_interval[0], d.event_interval[1]);
+
+        cookReadout.textContent = "焼き具合: 0.0 / 100";
+        timeReadout.textContent = `残り時間: ${remainingSec.toFixed(1)}秒`;
+        updateStatsText();
+        eventBox.style.color = "var(--danger-color)";
+        eventBox.textContent = "ランダムイベント：まだ発生していません";
+        statusMsg.style.color = "var(--ok-color)";
+        statusMsg.textContent = "Enter で開始 ／ ← → で火力調整 ／ Space で取り出し（焼き具合15以上で有効）";
+        startBtn.disabled = false;
+        pullBtn.disabled = true;
+        updateSelectionView();
+      }
+
+      function triggerRandomEvent() {
+        if (Math.random() < NUCLEAR_EVENT_PROB) {
+          eventTimer = 1.6;
+          eventHeatMult = 1.0;
+          eventBurnExtra = 1.0;
+          eventCookDeltaPerSec = 0.0;
+          eventGaugeSpeedMult = 20.0;
+          eventBox.style.color = "#db2777";
+          eventBox.textContent = "ランダムイベント：☢️ 核戦争！！ — 普段の 20倍 の速度でゲージが進みます（1.6秒間）！";
+          return;
+        }
+
+        const events = [
+          ["🌪️ 超強い突風！", "火力が 2.30倍 に急上昇（2.8秒間）！", 2.8, 2.30, 1.0, 0.0, 1.0, "var(--danger-color)"],
+          ["🔥 炭火が大爆発！", "焼き具合が +12.0 激増！", 1.2, 1.0, 1.0, 10.0, 1.0, "var(--warn-color)"],
+          ["🌧️ 冷たい突風！", "熱が奪われ、加熱効率が 0.45倍（2.8秒間）！", 2.8, 0.45, 1.0, 0.0, 1.0, "var(--accent)"],
+          ["⚠️ 激しい焼きムラ発生！", "焦げやすさがさらに 1.90倍（3.5秒間）！", 3.5, 1.0, 1.90, 0.0, 1.0, "#9333ea"],
+          ["🥔 芋が激しく転がって直火炙り！", "焼き具合が +7.0 進みました！", 1.2, 1.0, 1.0, 5.8, 1.0, "var(--warn-color)"]
+        ];
+        const [title, detail, duration, heatMult, burnExtra, cookDelta, speedMult, color] =
+          events[Math.floor(Math.random() * events.length)];
+        eventTimer = duration;
+        eventHeatMult = heatMult;
+        eventBurnExtra = burnExtra;
+        eventCookDeltaPerSec = cookDelta;
+        eventGaugeSpeedMult = speedMult;
+        eventBox.style.color = color;
+        eventBox.textContent = `ランダムイベント：${title} — ${detail}`;
+      }
+
+      function calcPotatoPoints(val, burnedOut) {
+        const [low, high] = getIdealRange();
+        const center = (low + high) / 2.0;
+        if (burnedOut || val >= 100.0) {
+          return [0, "炭化（0点・本数対象外）", "var(--danger-color)", false];
+        }
+        if (val < MIN_COOK_TO_COUNT) {
+          return [0, `未調理連打ペナルティ（${MIN_COOK_TO_COUNT.toFixed(0)}未満・0点）`, "var(--text-muted)", false];
+        }
+        if (val >= low && val <= high) {
+          const diff = Math.abs(val - center);
+          const halfSpan = Math.max((high - low) / 2.0, 0.1);
+          const accuracy = Math.max(0.0, 1.0 - diff / halfSpan);
+          const pts = Math.round(90 + accuracy * 10);
+          const label = pts >= 97 ? "神焼き" : "大成功";
+          return [pts, `${label}（${pts}点）`, "var(--ok-color)", true];
+        }
+        if (val < low) {
+          const gap = low - val;
+          const pts = Math.max(5, Math.round(70 - gap * 2.6));
+          return [pts, `やや生（${pts}点）`, "var(--accent)", true];
+        }
+        const over = val - high;
+        const pts = Math.max(0, Math.round(65 - over * 3.2));
+        return [pts, `焼きすぎ（${pts}点）`, "var(--warn-color)", true];
+      }
+
+      function recordPotatoResult(burnedOut, autoNext) {
+        const d = DIFFICULTIES[difficultySelect.value];
+        let val = cookLevel;
+        if (!burnedOut) {
+          val = Math.min(100.0, val + d.carryover);
+          if (val >= 100.0) burnedOut = true;
+        }
+
+        const [pts, label, color, countsAsBaked] = calcPotatoPoints(val, burnedOut);
+        if (countsAsBaked) bakedCount += 1;
+        totalCookPoints += pts;
+        updateStatsText();
+
+        statusMsg.style.color = color;
+        const prefix = autoNext ? "焦げ炭！" : "取り出し！";
+        statusMsg.textContent = `${prefix} #${potatoNumber}本目 → ${label}（焼き具合 ${val.toFixed(1)}）`;
+
+        potatoNumber += 1;
+        cookLevel = 0.0;
+        pullCooldown = PULL_COOLDOWN_SEC;
+        drawMeters();
+      }
+
+      function pullOutNext() {
+        if (!running) return;
+        if (pullCooldown > 0) {
+          statusMsg.style.color = "var(--danger-color)";
+          statusMsg.textContent = `⏳ 連打防止クールダウン中（あと ${pullCooldown.toFixed(1)}秒）`;
+          return;
+        }
+        recordPotatoResult(false, false);
+      }
+
+      function endTimeUp() {
+        if (cookLevel >= MIN_COOK_TO_COUNT) {
+          recordPotatoResult(cookLevel >= 100.0, false);
+        }
+        running = false;
+        if (timerId !== null) {
+          clearInterval(timerId);
+          timerId = null;
+        }
+        startBtn.disabled = false;
+        pullBtn.disabled = true;
+        updateStatsText();
+
+        const list = loadRanking();
+        list.push({
+          score: totalScore,
+          count: bakedCount,
+          cook_points: totalCookPoints,
+          variety: varietySelect.value,
+          difficulty: difficultySelect.value,
+          seconds: timeLimit
+        });
+        list.sort((a, b) => (b.score - a.score) || (b.count - a.count) || (b.cook_points - a.cook_points));
+        saveRanking(list.slice(0, 15));
+        renderRanking();
+
+        statusMsg.style.color = "var(--accent)";
+        statusMsg.textContent = `⏱️ 終了！有効 ${bakedCount}本・総合 ${totalScore}点（Enter で再挑戦）`;
+      }
+
+      function tick() {
+        const dt = TICK_MS / 1000.0;
+        remainingSec = Math.max(0.0, remainingSec - dt);
+        timeReadout.textContent = `残り時間: ${remainingSec.toFixed(1)}秒`;
+
+        if (pullCooldown > 0) {
+          pullCooldown = Math.max(0.0, pullCooldown - dt);
+        }
+
+        const heatChangePerSec = 60.0;
+        if (keyLeftHeld && !keyRightHeld) {
+          analogHeat = Math.max(0.0, analogHeat - heatChangePerSec * dt);
+        } else if (keyRightHeld && !keyLeftHeld) {
+          analogHeat = Math.min(100.0, analogHeat + heatChangePerSec * dt);
+        }
+
+        const d = DIFFICULTIES[difficultySelect.value];
+        const v = VARIETIES[varietySelect.value];
+        const [low, high] = getIdealRange();
+
+        if (eventTimer > 0) {
+          eventTimer -= dt;
+          if (eventTimer <= 0) {
+            eventHeatMult = 1.0;
+            eventBurnExtra = 1.0;
+            eventCookDeltaPerSec = 0.0;
+            eventGaugeSpeedMult = 1.0;
+            eventBox.style.color = "var(--text-muted)";
+            eventBox.textContent = "ランダムイベント：効果がおさまりました";
+          }
+        }
+
+        nextEventIn -= dt;
+        if (nextEventIn <= 0) {
+          triggerRandomEvent();
+          nextEventIn = randUniform(d.event_interval[0], d.event_interval[1]);
+        }
+
+        const baseHeat = (analogHeat / 100.0) * 1.85;
+        const jitterFactor = baseHeat > 0.02 ? 1.0 + randUniform(-d.jitter, d.jitter) : 1.0;
+        const effectiveHeat = baseHeat * eventHeatMult * jitterFactor;
+
+        let delta;
+        if (effectiveHeat <= 0.02) {
+          delta = (-0.8 + eventCookDeltaPerSec) * dt;
+        } else {
+          const burnMult = cookLevel >= high ? v.burn_sensitivity * d.burn_mult * eventBurnExtra : 1.0;
+          const rawRate = v.cook_rate * d.speed_mult * effectiveHeat * burnMult * eventGaugeSpeedMult;
+          delta = (rawRate + eventCookDeltaPerSec) * dt;
+        }
+
+        cookLevel = Math.max(0.0, cookLevel + delta);
+        cookReadout.textContent = `焼き具合: ${cookLevel.toFixed(1)} / 100（#${potatoNumber}本目）`;
+
+        if (cookLevel >= 100.0) {
+          recordPotatoResult(true, true);
+          if (!running) return;
+        } else if (eventGaugeSpeedMult >= 20.0) {
+          statusMsg.style.color = "var(--danger-color)";
+          statusMsg.textContent = "☢️ 核戦争発生中！ゲージが20倍速で進行中！！";
+        } else if (cookLevel > high) {
+          statusMsg.style.color = "var(--warn-color)";
+          statusMsg.textContent = `#${potatoNumber}本目：理想超過！← で火力を下げて Space で取り出そう！`;
+        } else if (cookLevel >= low) {
+          statusMsg.style.color = "var(--ok-color)";
+          statusMsg.textContent = `#${potatoNumber}本目：理想ゾーン！Space で取り出そう！`;
+        } else if (cookLevel < MIN_COOK_TO_COUNT) {
+          statusMsg.style.color = "var(--text-muted)";
+          statusMsg.textContent = `#${potatoNumber}本目：まだ生すぎます（焼き具合 ${MIN_COOK_TO_COUNT.toFixed(0)} 以上で有効）`;
+        } else {
+          statusMsg.style.color = "var(--accent)";
+          statusMsg.textContent = `#${potatoNumber}本目：→ で火力を上げて加熱中！`;
+        }
+
+        if (remainingSec <= 0.0) {
+          endTimeUp();
+          return;
+        }
+
+        drawMeters();
+      }
+
+      // ランキング保存・描画
+      function loadRanking() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (_) {
+          return [];
+        }
+      }
+
+      function saveRanking(data) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        } catch (_) {}
+      }
+
+      function renderRanking() {
+        const data = loadRanking();
+        rankBody.innerHTML = "";
+        if (data.length === 0) {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `<td colspan="4" class="rank-empty">まだ記録がありません</td>`;
+          rankBody.appendChild(tr);
+          return;
+        }
+        data.forEach((item, idx) => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>${idx + 1}位</td>
+            <td class="num">${item.score}点</td>
+            <td class="num">${item.count}本</td>
+            <td>${item.variety}(${item.seconds}s)</td>
+          `;
+          rankBody.appendChild(tr);
+        });
+      }
+
+      // イベント登録
+      varietySelect.addEventListener("change", updateSelectionView);
+      difficultySelect.addEventListener("change", updateSelectionView);
+      timeSelect.addEventListener("change", updateSelectionView);
+      startBtn.addEventListener("click", startGame);
+      pullBtn.addEventListener("click", pullOutNext);
+      resetBtn.addEventListener("click", resetGame);
+      clearRankBtn.addEventListener("click", () => {
+        saveRanking([]);
+        renderRanking();
+      });
+
+      // タッチ・マウス長押し対応
+      function bindHold(btn, setter) {
+        btn.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          setter(true);
+        });
+        ["pointerup", "pointerleave", "pointercancel"].forEach((ev) => {
+          btn.addEventListener(ev, () => setter(false));
+        });
+      }
+      bindHold(heatDownBtn, (v) => { keyLeftHeld = v; });
+      bindHold(heatUpBtn, (v) => { keyRightHeld = v; });
+
+      // キーボード操作（ゲーム中のみスクロール抑制）
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowLeft") {
+          if (running) e.preventDefault();
+          keyLeftHeld = true;
+        } else if (e.key === "ArrowRight") {
+          if (running) e.preventDefault();
+          keyRightHeld = true;
+        } else if (e.key === "Enter" && !running) {
+          const tag = document.activeElement ? document.activeElement.tagName : "";
+          if (tag !== "A" && tag !== "BUTTON" && tag !== "SELECT") {
+            e.preventDefault();
+            startGame();
+          }
+        } else if (e.code === "Space" && running) {
+          e.preventDefault();
+          if (!spaceHandled) {
+            spaceHandled = true;
+            pullOutNext();
+          }
+        }
+      });
+
+      window.addEventListener("keyup", (e) => {
+        if (e.key === "ArrowLeft") keyLeftHeld = false;
+        if (e.key === "ArrowRight") keyRightHeld = false;
+        if (e.code === "Space") spaceHandled = false;
+      });
+
+      updateSelectionView();
+      renderRanking();
+    })();
+  </script>
 </body>
 </html>
