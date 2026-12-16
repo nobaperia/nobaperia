@@ -116,6 +116,12 @@ img {
   }
 }
 
+.card-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
 
 /* 固定ヘッダー */
 .site-header {
