@@ -1,13 +1,40 @@
 <!DOCTYPE html>
 <html lang="ja">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Document</title>
-    </head>
-    <body>
-        <h1>ココイチカレーサイト</h1>
-        <p>ココイチカレーのサイトです。</p>
-        <p><a href="https://example.com">リンク</a></p>
-    </body>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>闇カレー</title>
+  <link rel="stylesheet" href="./common/base.css">
+  <style>
+    .bg-visual {
+      background-image: url('./curryphotos/curry_1.jpg');
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-visual" id="bgVisual"></div>
+  <div class="bg-overlay" id="bgOverlay"></div>
+
+  <div id="common-header"></div>
+
+  <main class="content-wrapper">
+    <section class="hero-section" id="top">
+      <div class="hero-badge">CoCo Ichiya Special Archive</div>
+      <div class="hero-catchphrase">黒に映える、一皿の美学。</div>
+      <div class="scroll-hint">SCROLL DOWN ▼</div>
+    </section>
+
+    <section class="section-container">
+      <h1 class="section-title">カレー天国</h1>
+      <p class="lead-text">CoCo壱番屋をテーマにした特設サイトです。</p>
+
+      <div class="glass-card">
+        <h2>本日のひとこと</h2>
+        <p>辛さとトッピングの組み合わせで、一皿の表情が変わります。</p>
+      </div>
+    </section>
+  </main>
+
+  <script src="./common/base.js"></script>
+</body>
 </html>
