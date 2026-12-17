@@ -28,13 +28,12 @@ img {
   height: auto;
 }
 
-
 /* 背景画像＆スクロール連動のぼかし・暗転 */
 .bg-visual {
   position: fixed;
   top: 0;
   left: 0;
-  width: 120vw;
+  width: 100vw;
   height: 100vh;
   background-size: cover;
   background-position: center;
@@ -106,22 +105,11 @@ img {
   }
 }
 
-@media (max-width: 768px) {
-  .hero-catchphrase {
-    font-size: 1.05rem;
-    letter-spacing: 2px;
-    padding: 12px 18px;
-    margin-left: 16px;
-    margin-right: 16px;
-  }
-}
-
 .card-stack {
   display: flex;
   flex-direction: column;
   gap: 24px;
 }
-
 
 /* 固定ヘッダー */
 .site-header {
@@ -202,7 +190,21 @@ img {
   margin: 0 auto;
   padding: 64px 20px 36px 20px;
 }
+.section-container-sp {
+  display: inline-block;
+  font-weight: bold;
+  font-size: 1.2rem;
+  margin-bottom: 10px;
+  color: #f5b800;
+}
 
+.section-container-big {
+  display: inline-block;
+  font-weight: bold;
+  font-size: 1.4rem;
+  margin-bottom: 5px;
+  color: #ff9101d8;
+}
 .section-title {
   font-size: 1.45rem;
   letter-spacing: 4px;
@@ -222,7 +224,7 @@ img {
 .lead-text {
   color: #f5f5f5;
   font-size: 1rem;
-  line-height: 1.8;
+  line-height: 3.6;
   text-align: center;
   margin-bottom: 24px;
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
@@ -237,6 +239,61 @@ img {
 .glass-card p {
   color: #e5e5e5;
   line-height: 1.8;
+}
+
+/* テキストカード（.glass-card）の中に入れるサブカード */
+.inner-card {
+  margin-top: 16px;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.inner-card img {
+  display: block;
+  width: 100%;
+  max-height: 500px;
+  object-fit: cover;
+  opacity: 1;
+  transform: scale(1);
+  transition: opacity 0.35s ease, transform 0.45s ease;
+}
+
+.inner-card-caption {
+  padding: 10px 14px;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  opacity: 1;
+  transition: opacity 0.3s ease;
+}
+
+/* 切り替え中のなめらかなフェード状態 */
+.inner-card.is-fading img {
+  opacity: 0.15;
+  transform: scale(1.015);
+}
+
+.inner-card.is-fading .inner-card-caption {
+  opacity: 0.25;
+}
+
+/* カード内で画像とテキストを横並びにしたい場合 */
+.inner-card--split {
+  display: grid;
+  grid-template-columns: 180px 1fr;
+  align-items: center;
+}
+
+.inner-card--split img {
+  height: 100%;
+  min-height: 120px;
+  max-height: 160px;
+}
+
+.inner-card-body {
+  padding: 14px 16px;
 }
 
 .btn-accent {
@@ -287,6 +344,14 @@ footer {
 }
 
 @media (max-width: 768px) {
+  .hero-catchphrase {
+    font-size: 1.05rem;
+    letter-spacing: 2px;
+    padding: 12px 18px;
+    margin-left: 16px;
+    margin-right: 16px;
+  }
+
   .site-header {
     padding: 12px 14px;
   }
@@ -308,4 +373,58 @@ footer {
   .glass-card {
     padding: 20px;
   }
+}
+
+@media (max-width: 640px) {
+  .inner-card--split {
+    grid-template-columns: 1fr;
+  }
+
+  .inner-card--split img {
+    max-height: 220px;
+  }
+}
+
+/* スライドショー操作バー */
+.slide-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 14px 12px;
+  gap: 8px;
+}
+
+.slide-btn {
+  padding: 6px 12px;
+  font-size: 0.78rem;
+}
+
+.slide-indicator {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  letter-spacing: 1px;
+}
+
+/* ヘッダー右上のBGMボタン */
+.nav-links .nav-bgm-btn {
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.06);
+  color: #ddd;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  letter-spacing: 0.8px;
+  transition: border-color 0.25s ease, color 0.25s ease, background 0.25s ease;
+}
+
+.nav-links .nav-bgm-btn.is-playing {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(245, 184, 0, 0.12);
+}
+
+.nav-links .nav-bgm-btn.is-secret {
+  border-color: #c9a7ff;
+  color: #e6d6ff;
+  background: rgba(155, 100, 255, 0.16);
 }

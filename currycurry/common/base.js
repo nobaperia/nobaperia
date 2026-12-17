@@ -3,17 +3,22 @@
   const isSubPage = /\/(curryranking|currymikuzi|currygame)\//.test(path);
   const basePrefix = isSubPage ? '../' : './';
   const mainTopHref = isSubPage ? '../../index.html' : '../index.html';
-  // base.js の初期化処理に追加
-  const bgVisual = document.getElementById('bgVisual');
-  if (bgVisual && bgVisual.dataset.bg) {
-    bgVisual.style.backgroundImage = `url('${bgVisual.dataset.bg}')`;
-  }
+
   const navItems = [
     { key: 'hub', label: 'HUB', href: `${basePrefix}index.html` },
     { key: 'ranking', label: 'RANKING', href: `${basePrefix}curryranking/index.html` },
     { key: 'mikuzi', label: 'OMIKUZI', href: `${basePrefix}currymikuzi/index.html` },
     { key: 'game', label: 'GAME', href: `${basePrefix}currygame/index.html` }
   ];
+
+  // BGM設定（本番のジャズ音源を用意したら normalSrc のファイル名を変更してください）
+  const BGM_CONFIG = {
+    normalSrc: `${basePrefix}audio/nokutan.mp3`, // 仮：今はノクターン
+    secretSrc: `${basePrefix}audio/nokutan.mp3`, // 隠し：ノクターン
+    volume: 0.28,
+    secretClickTarget: 5, // 何回連続クリックで切り替わるか
+    clickResetMs: 600     // 連続クリックと判定する間隔（ミリ秒）
+  };
 
   function detectActiveKey() {
     if (path.includes('/curryranking/')) return 'ranking';
@@ -22,8 +27,6 @@
     return 'hub';
   }
 
-
-  
   function renderHeader() {
     const mount = document.getElementById('common-header');
     if (!mount) return;
@@ -42,9 +45,97 @@
         <nav class="nav-links" aria-label="特設サイトナビゲーション">
           ${linksHtml}
           <a href="${mainTopHref}" style="color:#888;">MAIN TOP</a>
+          <button type="button" id="bgmToggleBtn" class="nav-bgm-btn" aria-pressed="false">BGM: OFF</button>
         </nav>
       </header>
     `;
+  }
+
+  function initBgmPlayer() {
+    const toggleBtn = document.getElementById('bgmToggleBtn');
+    if (!toggleBtn) return;
+
+    let audioEl = document.getElementById('bgMusic');
+    if (!audioEl) {
+      audioEl = document.createElement('audio');
+      audioEl.id = 'bgMusic';
+      audioEl.loop = true;
+      audioEl.preload = 'auto';
+      document.body.appendChild(audioEl);
+    }
+
+    let isSecretMode = false;
+    let clickCount = 0;
+    let clickResetTimer = null;
+
+    audioEl.src = BGM_CONFIG.normalSrc;
+    audioEl.volume = BGM_CONFIG.volume;
+
+    function updateButtonLabel() {
+      if (audioEl.paused) {
+        toggleBtn.textContent = isSecretMode ? 'NOCTURNE: OFF' : 'BGM: OFF';
+        toggleBtn.setAttribute('aria-pressed', 'false');
+        toggleBtn.classList.remove('is-playing');
+      } else {
+        toggleBtn.textContent = isSecretMode ? '♪ NOCTURNE' : 'BGM: ON';
+        toggleBtn.setAttribute('aria-pressed', 'true');
+        toggleBtn.classList.add('is-playing');
+      }
+      toggleBtn.classList.toggle('is-secret', isSecretMode);
+    }
+
+    async function tryPlay() {
+      try {
+        await audioEl.play();
+        updateButtonLabel();
+        return true;
+      } catch (e) {
+        updateButtonLabel();
+        return false;
+      }
+    }
+
+    function toggleTrackMode() {
+      isSecretMode = !isSecretMode;
+      const nextSrc = isSecretMode ? BGM_CONFIG.secretSrc : BGM_CONFIG.normalSrc;
+      audioEl.src = nextSrc;
+      audioEl.currentTime = 0;
+      tryPlay();
+    }
+
+    // 初期自動再生にトライ（ブロックされたら最初のユーザー操作で再生）
+    tryPlay().then((started) => {
+      if (!started) {
+        const unlockOnFirstAction = async () => {
+          await tryPlay();
+        };
+        document.addEventListener('pointerdown', unlockOnFirstAction, { once: true });
+        document.addEventListener('keydown', unlockOnFirstAction, { once: true });
+      }
+    });
+
+    toggleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+
+      clickCount += 1;
+      if (clickResetTimer !== null) clearTimeout(clickResetTimer);
+      clickResetTimer = setTimeout(() => {
+        clickCount = 0;
+      }, BGM_CONFIG.clickResetMs);
+
+      if (clickCount >= BGM_CONFIG.secretClickTarget) {
+        clickCount = 0;
+        toggleTrackMode();
+        return;
+      }
+
+      if (audioEl.paused) {
+        tryPlay();
+      } else {
+        audioEl.pause();
+        updateButtonLabel();
+      }
+    });
   }
 
   function updateBgEffect() {
@@ -91,13 +182,128 @@
     acceleratedScroll(Math.max(top, 0), 650);
   }
 
+  function initSlideshows() {
+    const cards = document.querySelectorAll('.inner-card[data-slides]');
+    cards.forEach((cardEl) => {
+      const imgEl = cardEl.querySelector('img');
+      const captionEl = cardEl.querySelector('.inner-card-caption');
+      const indicatorEl = cardEl.querySelector('.slide-indicator');
+      const prevBtn = cardEl.querySelector('.prev-slide-btn');
+      const nextBtn = cardEl.querySelector('.next-slide-btn');
+
+      if (!imgEl) return;
+
+      let slides = [];
+      try {
+        slides = JSON.parse(cardEl.dataset.slides);
+      } catch (e) {
+        console.warn('data-slides のJSON形式が正しくありません:', e);
+        return;
+      }
+
+      if (!Array.isArray(slides) || slides.length === 0) return;
+
+      let currentIndex = 0;
+      let timerId = null;
+      let fadeTimerId = null;
+      const intervalMs = 7000; // 自動切り替え速度を1/2倍（3.5秒 → 7秒）
+      const fadeDurationMs = 240;
+
+      function applySlideContent(index) {
+        currentIndex = (index + slides.length) % slides.length;
+        const item = slides[currentIndex];
+        imgEl.src = item.src;
+        imgEl.alt = item.alt || 'カレーの写真';
+        if (captionEl && item.caption !== undefined) {
+          captionEl.textContent = item.caption;
+        }
+        if (indicatorEl) {
+          indicatorEl.textContent = `${currentIndex + 1} / ${slides.length}`;
+        }
+      }
+
+      function renderSlide(index, immediate = false) {
+        if (fadeTimerId !== null) {
+          clearTimeout(fadeTimerId);
+          fadeTimerId = null;
+        }
+
+        if (immediate) {
+          applySlideContent(index);
+          cardEl.classList.remove('is-fading');
+          return;
+        }
+
+        cardEl.classList.add('is-fading');
+
+        fadeTimerId = setTimeout(() => {
+          applySlideContent(index);
+
+          const finishFadeIn = () => {
+            requestAnimationFrame(() => {
+              cardEl.classList.remove('is-fading');
+            });
+          };
+
+          if (imgEl.complete) {
+            finishFadeIn();
+          } else {
+            imgEl.addEventListener('load', finishFadeIn, { once: true });
+            imgEl.addEventListener('error', finishFadeIn, { once: true });
+          }
+        }, fadeDurationMs);
+      }
+
+      function startAutoPlay() {
+        stopAutoPlay();
+        timerId = setInterval(() => {
+          renderSlide(currentIndex + 1);
+        }, intervalMs);
+      }
+
+      function stopAutoPlay() {
+        if (timerId !== null) {
+          clearInterval(timerId);
+          timerId = null;
+        }
+      }
+
+      if (prevBtn) {
+        prevBtn.addEventListener('click', () => {
+          renderSlide(currentIndex - 1);
+          startAutoPlay();
+        });
+      }
+
+      if (nextBtn) {
+        nextBtn.addEventListener('click', () => {
+          renderSlide(currentIndex + 1);
+          startAutoPlay();
+        });
+      }
+
+      cardEl.addEventListener('mouseenter', stopAutoPlay);
+      cardEl.addEventListener('mouseleave', startAutoPlay);
+
+      renderSlide(0, true);
+      startAutoPlay();
+    });
+  }
+
   window.acceleratedScroll = acceleratedScroll;
   window.scrollToTarget = scrollToTarget;
   window.updateBgEffect = updateBgEffect;
 
   document.addEventListener('DOMContentLoaded', () => {
+    const bgEl = document.getElementById('bgVisual');
+    if (bgEl && bgEl.dataset.bg) {
+      bgEl.style.backgroundImage = `url('${bgEl.dataset.bg}')`;
+    }
     renderHeader();
+    initBgmPlayer();
     updateBgEffect();
+    initSlideshows();
   });
+
   window.addEventListener('scroll', updateBgEffect, { passive: true });
 })();
